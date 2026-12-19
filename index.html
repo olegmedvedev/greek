@@ -40,7 +40,7 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 .pic svg { display: block; width: 100%; height: 100%; }
 .txt { flex: 1; min-width: 0; }
 .txt b { display: block; font-size: 19px; font-weight: 900; line-height: 1.15; }
-.txt small { display: block; margin: 3px 0 4px; font-size: 13.5px; font-weight: 500; }
+.txt small { display: block; margin: 3px 0 4px; font-size: 14.5px; font-weight: 500; }
 .txt em { font-style: normal; font-weight: 800; color: #0d5eaf; }
 .rate { font-size: 24px; line-height: 1; letter-spacing: 2px; color: #d9d9de; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 .rate i { font-style: normal; color: var(--yellow); }
@@ -50,16 +50,24 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 .soon .pic { display: grid; place-items: center; background: #d9d9de; font-size: 44px; font-weight: 900; }
 
 .player { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #fff; border: 4px solid var(--ink); border-radius: 99px; box-shadow: 4px 5px 0 var(--ink); }
-.face { flex: none; width: 46px; height: 46px; display: grid; place-items: center; background: #0d5eaf; color: #fff; border: 3px solid var(--ink); border-radius: 50%; font-size: 24px; font-weight: 900; }
+.face { flex: none; width: 52px; height: 52px; overflow: hidden; background: #bfe6f5; border: 3px solid var(--ink); border-radius: 50%; }
+.face svg { display: block; width: 100%; height: 100%; }
+.rank { margin: -8px 0 0; text-align: center; font-size: 15px; }
 .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; text-align: left; }
 .mini { flex: none; padding: 9px 14px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 900; box-shadow: 0 3px 0 var(--ink); }
 .mini:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .mini.del { background: #fff; }
-.cases .btn { text-align: center; text-decoration: none; color: var(--ink); }
 .new-player { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--cream); border: 4px dashed var(--ink); border-radius: 14px; }
 .new-player label { font-weight: 900; }
 .new-player div { display: flex; gap: 8px; }
 .new-player input { flex: 1; min-width: 0; padding: 9px 14px; border: 3px solid var(--ink); border-radius: 99px; font: inherit; font-size: 17px; }
+.avatars { display: flex; gap: 8px; margin: 4px 0 0; padding: 0; border: 0; }
+.avatars legend { padding: 0 0 4px; font-weight: 900; }
+.avatars label { flex: 1; max-width: 76px; padding: 2px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; }
+.avatars label:has(:checked) { background: var(--yellow); box-shadow: 0 4px 0 var(--ink); transform: translateY(-3px); }
+.avatars label:has(:focus-visible) { outline: 3px solid #0d5eaf; }
+.avatars input { position: absolute; opacity: 0; }
+.avatars svg { display: block; width: 100%; }
 .err { margin: 0; min-height: 1.3em; color: var(--red); font-size: 14px; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -70,24 +78,22 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 <div id="app"></div>
 <script type="module">
 import { art, burst, flag } from './shared/art.js';
-import { addUser, current, esc, removeUser, selectUser, stars, totalStars, users } from './shared/store.js';
+import { LESSONS } from './shared/lessons.js';
+import { addUser, avatar, current, esc, removeUser, selectUser, stars, totalStars, users } from './shared/store.js';
 
-const lessons = [
-  { n: 1, title: 'Дело о пропавшем халлуми', topic: 'Вопросительные слова', gr: 'Τι; Πού; Πότε;', who: 'yiayia', bg: '#8fd3f4' },
-  { n: 2, title: 'Праздник халлуми', topic: 'Окончания глаголов', gr: 'παίζω, παίζεις…', who: 'turtle', bg: '#8fbf5a' },
-  { n: 3, title: 'Чья это сумка?', topic: 'Быть и иметь', gr: 'είμαι, έχω', who: 'donkey', bg: '#f6e3a1' },
-  { n: 4, title: 'Поход на Олимбос', topic: 'Глаголы на -άω', gr: 'μιλάω, μιλάς…', who: 'mouflon', bg: '#a9bfe6' },
-  { n: 5, title: 'Завтра на море!', topic: 'Будущее время', gr: 'θα πάω, θα φάω', who: 'turtle', bg: '#5fc6e8' },
-  { n: 6, title: 'Кто съел арбуз?', topic: 'Прошедшее время', gr: 'έφαγα, πήγα', who: 'mouflon', bg: '#f7a35c' },
-  { n: 7, title: 'Машина времени', topic: 'Три времени', gr: 'χτες, τώρα, αύριο', who: 'donkey', bg: '#c9b6f0' },
-];
+const AVATARS = ['cat', 'turtle', 'mouflon', 'donkey'];
+// total stars needed for each rank
+const RANKS = [[0, 'Стажёр'], [4, 'Сыщик'], [9, 'Детектив'], [15, 'Старший детектив'], [21, 'Легенда Кипра']];
+const MAX_STARS = LESSONS.length * 3;
 const app = document.getElementById('app');
-const badge = name => `<span class="face">${esc([...name][0].toUpperCase())}</span>`;
+// a lesson opened without a player sends the visitor here and expects them back
+const wanted = Number(new URLSearchParams(location.search).get('to'));
+const face = name => `<span class="face">${art[avatar(name)]}</span>`;
 
-const card = (l, k) => {
+const card = (l, k, next) => {
   const n = stars(l.n);
   return `<a class="case" href="${l.n}/" style="--tilt:${k % 2 ? 1 : -1}deg">
-    <span class="num">№${l.n}</span>${n ? '' : '<span class="new">НОВОЕ!</span>'}
+    <span class="num">№${l.n}</span>${l === next ? '<span class="new">НОВОЕ!</span>' : ''}
     <span class="pic" style="--bg:${l.bg}">${art[l.who]}</span>
     <span class="txt"><b>${l.title}</b><small>${l.topic} · <em>${l.gr}</em></small>
       <span class="rate"><i>${'★'.repeat(n)}</i>${'★'.repeat(3 - n)}</span></span>
@@ -95,54 +101,62 @@ const card = (l, k) => {
 };
 
 function home(me) {
-  const done = lessons.filter(l => stars(l.n)).length, next = lessons.find(l => !stars(l.n));
-  return `<div class="player">${badge(me)}
-      <span class="txt"><b>${esc(me)}</b><small>Раскрыто дел: ${done} из ${lessons.length} · ★ ${totalStars(me)} из ${lessons.length * 3}</small></span>
+  const done = LESSONS.filter(l => stars(l.n)).length, next = LESSONS.find(l => !stars(l.n));
+  const total = totalStars(me), at = RANKS.findLastIndex(r => total >= r[0]), up = RANKS[at + 1];
+  return `<div class="player">${face(me)}
+      <span class="txt"><b>${esc(me)} · ${RANKS[at][1]}</b><small>Раскрыто дел: ${done} из ${LESSONS.length} · ★ ${total} из ${MAX_STARS}</small></span>
       <button class="mini" data-act="switch">Сменить</button></div>
+    <p class="rank">${up ? `До звания «${up[1]}» осталось собрать ★ ${up[0] - total}` : 'Ты собрал все звёзды. Высшее звание!'}</p>
     ${next ? `<a class="btn" href="${next.n}/">▶ ${done ? 'Продолжить' : 'Начать'}: дело №${next.n}</a>` : '<p class="note">Все дела раскрыты! Попробуй собрать все звёзды.</p>'}
     <h2 class="tape">Дела детектива</h2>
-    ${lessons.map(card).join('')}
+    ${LESSONS.map((l, k) => card(l, k, next)).join('')}
     <div class="case soon" style="--tilt:-1deg"><span class="pic">?</span><span class="txt"><b>Новое дело скоро…</b><small>Кот уже идёт по следу!</small></span></div>`;
 }
 
 function who(error = '') {
-  return `<h2 class="tape">Кто сегодня детектив?</h2>
-    ${users().map(u => `<div class="player"><button class="pick" data-user="${esc(u.name)}">${badge(u.name)}
-      <span class="txt"><b>${esc(u.name)}</b><small>★ ${totalStars(u.name)} из ${lessons.length * 3}</small></span></button>
+  return `<h2 class="tape">${users().length ? 'Выбери детектива' : 'Новый детектив'}</h2>
+    ${wanted ? '<p class="note">Сначала выбери детектива, и дело сразу откроется.</p>' : ''}
+    ${users().map(u => `<div class="player"><button class="pick" data-user="${esc(u.name)}">${face(u.name)}
+      <span class="txt"><b>${esc(u.name)}</b><small>★ ${totalStars(u.name)} из ${MAX_STARS}</small></span></button>
       <button class="mini del" data-del="${esc(u.name)}" aria-label="Удалить игрока ${esc(u.name)}">✕</button></div>`).join('')}
     <form class="new-player">
       <label for="name">Новый детектив</label>
       <div><input id="name" maxlength="12" autocomplete="off" placeholder="Твоё имя"><button class="mini">Создать</button></div>
+      <fieldset class="avatars"><legend>Выбери героя</legend>${AVATARS.map((a, k) => `<label><input type="radio" name="avatar" value="${a}" ${k ? '' : 'checked'}>${art[a]}</label>`).join('')}</fieldset>
       <p class="err" role="alert">${error}</p>
     </form>`;
 }
 
 let picking = !current();
 function render(error) {
-  const me = current();
+  const me = current(), choosing = picking || !me;
   app.innerHTML = `
     <header class="cover">
       <div class="top"><div class="flag">${flag}</div><div class="sticker">${burst('Ελληνικά!')}</div></div>
       <h1><b>ГРЕЧЕСКИЙ</b><span>с детективом Котом</span></h1>
-      <div class="host">${art.cat}<div class="bubble">Γεια σου!<small>${picking || !me ? 'Как тебя зовут?' : 'Выбирай дело, напарник!'}</small></div></div>
+      <div class="host">${art.cat}<div class="bubble">Γεια σου!<small>${!choosing ? 'Выбирай дело, напарник!' : users().length ? 'Кто сегодня детектив?' : 'Как тебя зовут?'}</small></div></div>
     </header>
-    <main class="cases">${picking || !me ? who(error) : home(me)}</main>`;
+    <main class="cases">${choosing ? who(error) : home(me)}</main>`;
+}
+/** A player is chosen: go back to the lesson that asked for one, or show the list. */
+function enter() {
+  picking = false;
+  if (LESSONS.some(l => l.n === wanted)) location.href = wanted + '/'; else render();
 }
 
 app.addEventListener('click', e => {
   const el = e.target.closest('[data-act],[data-user],[data-del]');
   if (!el) return;
+  if (el.dataset.user) { selectUser(el.dataset.user); return enter(); }
   if (el.dataset.act === 'switch') picking = true;
-  else if (el.dataset.user) { selectUser(el.dataset.user); picking = false; }
   else if (!confirm(`Удалить игрока «${el.dataset.del}» и весь его прогресс?`)) return;
   else removeUser(el.dataset.del);
   render();
 });
 app.addEventListener('submit', e => {
   e.preventDefault();
-  const error = addUser(document.getElementById('name').value);
-  picking = !!error;
-  render(error ?? '');
+  const error = addUser(document.getElementById('name').value, new FormData(e.target).get('avatar'));
+  if (error) { picking = true; render(error); } else enter();
 });
 render();
 </script>

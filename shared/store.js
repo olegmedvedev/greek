@@ -9,11 +9,11 @@ export const users = () => load().users;
 export const current = () => { const s = load(); return find(s, s.current)?.name ?? null; };
 
 /** Returns an error message for the player, or null when the profile was created and selected. */
-export function addUser(raw) {
+export function addUser(raw, avatar) {
   const name = raw.trim().slice(0, 12), s = load();
   if (!name) return 'Напиши своё имя!';
   if (find(s, name)) return 'Такой детектив уже есть!';
-  s.users.push({ name, stars: {} });
+  s.users.push({ name, avatar, stars: {} });
   s.current = name;
   save(s);
   return null;
@@ -26,6 +26,8 @@ export function removeUser(name) {
   save(s);
 }
 
+// profiles made before avatars existed have none
+export const avatar = name => find(load(), name).avatar ?? 'cat';
 export const stars = (lesson, name = current()) => find(load(), name)?.stars[lesson] ?? 0;
 export const totalStars = name => Object.values(find(load(), name).stars).reduce((a, b) => a + b, 0);
 /** Keeps the best result. */

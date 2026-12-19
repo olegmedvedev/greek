@@ -1,9 +1,18 @@
-// Lesson engine: a comic detective story where every round is "pick the word that fits the dialogue".
+// Lesson engine: a comic detective story built from three kinds of tasks.
+//   pairs - warm-up: match a Greek form with its meaning (made from the intro cards)
+//   pick  - choose the word that fits the dialogue
+//   build - put the words of a phrase from the scene back in order
+// A wrong pick comes back at the end of the lesson, and too many mistakes leave the case unsolved.
 import { art, burst } from './art.js';
+import { LESSONS } from './lessons.js';
 import { current, esc, saveStars } from './store.js';
+
+const MUTE_KEY = 'greek-muted';
+let muted = localStorage.getItem(MUTE_KEY) === '1';
 
 let ac;
 function beep(from, to, dur, delay = 0, vol = 0.15) {
+  if (muted) return;
   ac ??= new AudioContext();
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
   o.type = 'triangle';
@@ -12,16 +21,18 @@ function beep(from, to, dur, delay = 0, vol = 0.15) {
   o.connect(g); g.connect(ac.destination);
   o.start(t); o.stop(t + dur);
 }
+const chord = (notes, dur, step, vol) => notes.forEach((n, i) => beep(523 * 2 ** (n / 12), 523 * 2 ** (n / 12), dur, i * step, vol));
 const sfx = {
   click: () => beep(500, 700, 0.06, 0, 0.08),
-  good: () => [0, 4, 7].forEach((n, i) => beep(523 * 2 ** (n / 12), 523 * 2 ** (n / 12), 0.18, i * 0.08)),
+  tick: () => beep(700, 900, 0.07, 0, 0.1),
+  good: () => chord([0, 4, 7], 0.18, 0.08),
   bad: () => beep(300, 150, 0.2, 0, 0.1),
-  fanfare: () => [0, 4, 7, 12].forEach((n, i) => beep(523 * 2 ** (n / 12), 523 * 2 ** (n / 12), 0.25, i * 0.11, 0.18)),
+  fanfare: () => chord([0, 4, 7, 12], 0.25, 0.11, 0.18),
 };
 
 const greekVoice = () => window.speechSynthesis?.getVoices().some(v => v.lang.startsWith('el'));
 function say(text) {
-  if (!greekVoice()) return; // a non-Greek voice would mangle the words, silence is better
+  if (muted || !greekVoice()) return; // a non-Greek voice would mangle the words, silence is better
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'el-GR'; u.rate = 0.85;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -34,24 +45,77 @@ function watchVoices() {
 
 // options for a verb ending are written "-ω"; inside the sentence the hyphen goes away
 const filled = r => r.q.replace('___', r.ok.replace(/^-/, ''));
+const ruLine = r => r.ru.split('\n')[0].replace(/^— /, '');
 const CHEERS = ['Μπράβο!', 'Σωστά!', 'Τέλεια!'];
+const PAIRS_PER_BOARD = 4;
+const WRONG_PAUSE_MS = 900; // long enough that tapping every button is slower than reading
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export function runLesson(L) {
+  const me = current();
   // progress is saved per player, so one has to be picked on the home page first
-  if (!current()) { location.replace('../'); return; }
+  if (!me) { location.replace('../?to=' + L.id); return; }
   const app = document.getElementById('app');
   const rounds = L.scenes.flatMap(scene => scene.rounds.map(r => ({ ...r, scene })));
   for (const r of rounds) {
     if (!r.q.includes('___') || r.opts.includes(r.ok) || [r.ok, ...r.opts].some(w => !L.words[w])) throw new Error('Bad round: ' + r.q);
   }
-  let i, firstTry, tried, solved, order, hint;
+  const warmups = L.warmups ?? [L.intro.cards.map(c => [c.gr, c.ru])];
+  const cardsHtml = `<div class="cards">${L.intro.cards.map(c => `<button class="card" data-say="${esc(c.ex)}">
+    <b>${c.gr}</b><span>${c.ru}</span><em>${c.ex}</em><small>${c.exRu}</small></button>`).join('')}</div>`;
 
-  function startRound(n) {
-    i = n; tried = new Set(); solved = false; hint = '';
-    order = shuffle([rounds[i].ok, ...rounds[i].opts]);
-    play(true);
+  const rules = document.createElement('dialog');
+  rules.className = 'rules';
+  rules.innerHTML = `<h2 class="comic">${L.intro.title}</h2><p class="lead">${L.intro.text}</p>${cardsHtml}
+    <p class="note">${L.intro.tip}</p><form method="dialog"><button class="btn">Понятно</button></form>`;
+  document.body.append(rules);
+
+  // S is the run and survives a reload; T is the task on screen and does not
+  const runKey = `greek-run-${L.id}-${me}`;
+  let S, T, pauseUntil = 0;
+  const save = () => sessionStorage.setItem(runKey, JSON.stringify(S));
+  const task = () => S.tasks[S.pos];
+
+  function newRun() {
+    const tasks = warmups.map((w, wi) => ({ type: 'pairs', wi, pick: shuffle(w.map((_, k) => k)).slice(0, PAIRS_PER_BOARD) }));
+    let ri = 0;
+    for (const scene of L.scenes) {
+      const ids = scene.rounds.map(() => ri++);
+      for (const id of ids) tasks.push({ type: 'pick', ri: id });
+      // a phrase of 3-6 words is long enough to think about and short enough to fit on a phone
+      const size = id => filled(rounds[id]).split(' ').length;
+      const handy = ids.filter(id => size(id) >= 3 && size(id) <= 6);
+      tasks.push({ type: 'build', ri: handy.length ? shuffle(handy)[0] : ids.reduce((a, b) => size(b) < size(a) ? b : a) });
+    }
+    S = { tasks, pos: 0, dirty: [], missed: [] };
+    startTask();
+  }
+
+  function startTask() {
+    save();
+    const t = task();
+    T = { dirty: false, done: false, hint: '', mood: 'fresh' };
+    if (t.type === 'pick') { T.tried = []; T.order = shuffle([rounds[t.ri].ok, ...rounds[t.ri].opts]); }
+    if (t.type === 'build') {
+      T.words = filled(rounds[t.ri]).split(' ');
+      T.placed = [];
+      T.order = T.words.map((_, k) => k);
+      for (let n = 0; n < 5 && T.order.every((k, at) => k === at); n++) shuffle(T.order);
+    }
+    if (t.type === 'pairs') { T.right = shuffle([...t.pick]); T.matched = []; T.sel = null; T.wrong = null; }
+    render();
+  }
+
+  /** The task no longer counts as clean; a wrong pick also sends the question to the end of the lesson. */
+  function soil(mistake) {
+    const t = task();
+    if (!T.dirty) { T.dirty = true; if (!t.again) S.dirty.push(S.pos); }
+    if (t.type === 'pick') {
+      if (!S.missed.includes(t.ri)) S.missed.push(t.ri);
+      if (mistake && !S.tasks.slice(S.pos + 1).some(x => x.again && x.ri === t.ri)) S.tasks.push({ type: 'pick', ri: t.ri, again: true });
+    }
+    save();
   }
 
   function title() {
@@ -61,6 +125,7 @@ export function runLesson(L) {
       <div class="hero">${art.cat}</div>
       <p class="note">${L.teaser}</p>
       <button class="btn" data-act="intro">Начать</button>
+      <a class="link" href="../">Все уроки</a>
     </section>`;
   }
 
@@ -68,78 +133,162 @@ export function runLesson(L) {
     app.innerHTML = `<section class="screen intro">
       <h2 class="comic">${L.intro.title}</h2>
       <p class="lead">${L.intro.text}</p>
-      <div class="cards">${L.intro.cards.map(c => `<button class="card" data-say="${c.ex}">
-        <b>${c.gr}</b><span>${c.ru}</span><em>${c.ex}</em><small>${c.exRu}</small></button>`).join('')}</div>
+      ${cardsHtml}
       <p class="note">${L.intro.tip}</p>
+      <p class="novoice">На этом устройстве нет греческого голоса, поэтому фразы не озвучиваются.</p>
       <button class="btn" data-act="start">${L.startLabel}</button>
     </section>`;
   }
 
-  function play(fresh) {
-    const r = rounds[i], s = r.scene;
-    const q = r.q.replace('___', solved ? `<b class="fill">${r.ok.replace(/^-/, '')}</b>` : '<b class="gap">?</b>');
-    const dots = rounds.map((_, k) => `<i class="${k < i || (k === i && solved) ? 'done' : k === i ? 'cur' : ''}"></i>`).join('');
-    const panel = solved
-      ? `<p class="ru">${r.ru}</p><button class="btn" data-act="next">${i + 1 < rounds.length ? 'Дальше →' : L.end.title}</button>`
-      : `<p class="task ${hint ? 'hint' : ''}">${hint || L.task}</p>
-         <div class="opts ${order.some(o => o.length > 8) ? 'long' : ''}">${order.map(o => `<button class="opt" data-pick="${o}" ${tried.has(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>`;
-    app.innerHTML = `<section class="screen play">
-      <div class="progress">${dots}</div>
-      <div class="scene bg-${s.bg} ${fresh ? 'fresh' : ''}">
-        <div class="caption">${s.caption}</div>
-        <div class="talk">
-          <div class="bubble left" ${solved ? `data-say="${filled(r)}"` : ''}>${q}</div>
-          <div class="bubble right" data-say="${r.a}">${r.a}</div>
-        </div>
-        <div class="cast">
-          <div class="char">${art.cat}</div>
-          <div class="char">${art[s.who]}<span class="name">${s.name}</span></div>
-        </div>
-        ${solved ? `<div class="burst">${burst(CHEERS[i % CHEERS.length])}</div>` : ''}
+  const topBar = () => `<div class="top-bar">
+    <a class="ico" href="../" aria-label="Выйти к списку уроков">✕</a>
+    <div class="bar"><i style="width:${Math.round(100 * (S.pos + (T.done ? 1 : 0)) / S.tasks.length)}%"></i></div>
+    <button class="ico" data-act="rules" aria-label="Показать правило">?</button>
+    <button class="ico" data-act="mute" aria-label="${muted ? 'Включить звук' : 'Выключить звук'}">${muted ? '🔇' : '🔊'}</button>
+  </div>`;
+  const nextBtn = () => `<button class="btn" data-act="next">${S.pos + 1 < S.tasks.length ? 'Дальше →' : 'Готово!'}</button>`;
+
+  function sceneHtml(r, caption, left, sayLeft) {
+    const s = r.scene;
+    return `<div class="scene bg-${s.bg} ${T.mood}">
+      <div class="caption">${caption}</div>
+      <div class="talk">
+        <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}"` : ''}>${left}</div>
+        <div class="bubble right" data-say="${esc(r.a)}">${r.a}</div>
       </div>
-      <div class="panel">${panel}</div>
-    </section>`;
+      <div class="cast">
+        <div class="char">${art.cat}</div>
+        <div class="char">${art[s.who]}<span class="name">${s.name}</span></div>
+      </div>
+      ${T.done ? `<div class="burst">${burst(CHEERS[S.pos % CHEERS.length])}</div>` : ''}
+    </div>`;
+  }
+
+  function pickHtml(t) {
+    const r = rounds[t.ri];
+    const q = r.q.replace('___', T.done ? `<b class="fill">${r.ok.replace(/^-/, '')}</b>` : '<b class="gap">?</b>');
+    const panel = T.done
+      ? `<p class="ru">${r.ru}</p>${nextBtn()}`
+      : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || L.task}</p>
+         <div class="opts ${T.order.some(o => o.length > 8 || o.includes(' ')) ? 'long' : ''}">${T.order.map(o => `<button class="opt" data-pick="${esc(o)}" ${T.tried.includes(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>
+         ${T.helped ? '' : '<button class="help" data-act="help">Не понимаю фразу</button>'}`;
+    const caption = t.again ? 'Повторение. Этот вопрос уже был — вспомни!' : r.scene.caption;
+    return sceneHtml(r, caption, q, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
+  }
+
+  function buildHtml(t) {
+    const r = rounds[t.ri];
+    const said = T.placed.map(k => T.words[k]).join(' ');
+    const left = T.done ? `<span class="fill">${said}</span>` : `${said} <b class="gap">…</b>`;
+    const panel = T.done
+      ? `<p class="ru">${r.ru}</p>${nextBtn()}`
+      : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b></p>
+         <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${T.words[k]}</button>`).join('')}</div>`;
+    return sceneHtml(r, 'Кот записывает в блокнот. Помоги собрать фразу!', left, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
+  }
+
+  function pairsHtml(t) {
+    const items = warmups[t.wi];
+    const cell = (side, k) => {
+      const state = T.matched.includes(k) ? 'done' : T.sel?.side === side && T.sel.k === k ? 'sel' : T.wrong?.[side] === k ? 'bad' : '';
+      return `<button class="pair ${side === 'L' ? 'gr' : 'ru'} ${state}" data-pair="${side}:${k}" ${state === 'done' ? 'disabled' : ''}>${items[k][side === 'L' ? 0 : 1]}</button>`;
+    };
+    return `<div class="warm">
+        <div class="caption">Разминка. Найди пару: нажми слово слева, потом его значение справа.</div>
+        <div class="pairs">${t.pick.map((k, row) => cell('L', k) + cell('R', T.right[row])).join('')}</div>
+      </div>
+      <div class="panel">${T.done ? `<p class="ru">Отлично! Теперь к делу.</p>${nextBtn()}` : '<p class="task">Не помнишь? Нажми <b>?</b> наверху и подсмотри правило.</p>'}</div>`;
+  }
+
+  function render() {
+    const t = task();
+    app.innerHTML = `<section class="screen play">${topBar()}${t.type === 'pick' ? pickHtml(t) : t.type === 'build' ? buildHtml(t) : pairsHtml(t)}</section>`;
   }
 
   function end() {
-    const stars = firstTry >= rounds.length - 1 ? 3 : firstTry >= rounds.length * 0.65 ? 2 : 1;
-    saveStars(L.id, stars);
+    sessionStorage.removeItem(runKey);
+    const total = S.tasks.filter(t => !t.again).length, bad = S.dirty.length;
+    const stars = bad <= 1 ? 3 : bad <= 3 ? 2 : bad <= 6 ? 1 : 0;
+    if (stars) saveStars(L.id, stars);
+    const next = LESSONS.find(l => l.n === L.id + 1);
+    const review = S.missed.map(ri => `<li><b>${filled(rounds[ri])}</b><span>${ruLine(rounds[ri])}</span></li>`).join('');
     app.innerHTML = `<section class="screen title bg-${L.end.bg}">
       <div class="kicker">${L.kicker}</div>
-      <h1 class="comic">${L.end.title}</h1>
+      <h1 class="comic">${stars ? L.end.title : 'Дело не раскрыто!'}</h1>
       <div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></div>
-      <div class="hero pair">${L.end.cast.map(k => art[k]).join('')}</div>
-      <p class="note">${L.end.text}<br><b>${esc(current())}, с первой попытки: ${firstTry} из ${rounds.length}</b></p>
-      <button class="btn" data-act="start">Ещё раз</button>
+      <div class="hero duo">${L.end.cast.map(k => art[k]).join('')}</div>
+      <p class="note">${stars ? L.end.text : 'Улики запутались: слишком много ошибок. Посмотри правило и попробуй ещё раз — у тебя получится!'}<br>
+        <b>${esc(me)}, без ошибок: ${total - bad} из ${total}</b></p>
+      ${review ? `<div class="review"><b>Повтори эти фразы:</b><ul>${review}</ul></div>` : ''}
+      ${stars && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a><button class="link" data-act="start">Пройти ещё раз</button>` : '<button class="btn" data-act="start">Ещё раз</button>'}
       <a class="link" href="../">Все уроки</a>
     </section>`;
-    sfx.fanfare();
+    if (stars) sfx.fanfare(); else sfx.bad();
   }
 
-  app.addEventListener('click', e => {
-    const el = e.target.closest('[data-act],[data-pick],[data-say]');
-    if (!el) return;
-    if (el.dataset.say) return say(el.dataset.say);
-    if (el.dataset.pick) {
-      const r = rounds[i], w = el.dataset.pick;
-      if (w === r.ok) {
-        solved = true;
-        if (!tried.size) firstTry++;
-        sfx.good(); say(filled(r));
-      } else {
-        tried.add(w);
-        hint = `<b>${w}</b> ${L.words[w]}. ${r.hint}`;
-        sfx.bad();
-      }
-      return play(false);
+  function onPick(w) {
+    const r = rounds[task().ri];
+    if (Date.now() < pauseUntil) return;
+    if (w === r.ok) {
+      T.done = true; T.mood = 'ok';
+      sfx.good(); say(filled(r));
+    } else {
+      T.tried.push(w);
+      T.hint = `<b>${w}</b> ${L.words[w]}. ${r.hint}`;
+      T.mood = 'bad';
+      pauseUntil = Date.now() + WRONG_PAUSE_MS;
+      soil(true); sfx.bad();
     }
+    render();
+  }
+
+  function onWord(k) {
+    // compared by text, so a repeated word can be taken from either chip
+    if (T.words[k] === T.words[T.placed.length]) {
+      T.placed.push(k);
+      T.done = T.placed.length === T.words.length;
+      T.mood = T.done ? 'ok' : '';
+      if (T.done) { sfx.good(); say(T.words.join(' ')); } else sfx.tick();
+    } else { T.mood = 'bad'; soil(false); sfx.bad(); }
+    render();
+  }
+
+  function onPair(side, k) {
+    T.wrong = null;
+    if (!T.sel || T.sel.side === side) { T.sel = { side, k }; sfx.click(); }
+    else if (T.sel.k === k) {
+      T.matched.push(k); T.sel = null;
+      T.done = T.matched.length === task().pick.length;
+      if (T.done) sfx.good(); else sfx.tick();
+    } else { T.wrong = { [side]: k, [T.sel.side]: T.sel.k }; T.sel = null; soil(false); sfx.bad(); }
+    render();
+  }
+
+  // on document, not on #app: the rules dialog lives outside it and its cards speak too
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act],[data-pick],[data-word],[data-pair],[data-say]');
+    if (!el) return;
+    const d = el.dataset;
+    if (d.say) return say(d.say);
+    if (d.pick) return onPick(d.pick);
+    if (d.word) return onWord(Number(d.word));
+    if (d.pair) return onPair(d.pair[0], Number(d.pair.slice(2)));
     sfx.click();
-    const act = el.dataset.act;
-    if (act === 'intro') intro();
-    else if (act === 'start') { firstTry = 0; startRound(0); }
-    else if (act === 'next') i + 1 < rounds.length ? startRound(i + 1) : end();
+    if (d.act === 'intro') intro();
+    else if (d.act === 'start') newRun();
+    else if (d.act === 'next') { if (S.pos + 1 < S.tasks.length) { S.pos++; startTask(); } else end(); }
+    else if (d.act === 'rules') rules.showModal();
+    else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = rounds[task().ri].ru.replace('\n', '<br>'); soil(false); render(); }
+    else if (d.act === 'mute') {
+      muted = !muted;
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+      if (muted) window.speechSynthesis?.cancel();
+      T.mood = '';
+      render();
+    }
   });
 
   watchVoices();
-  title();
+  const saved = sessionStorage.getItem(runKey);
+  if (saved) { S = JSON.parse(saved); startTask(); } else title();
 }
