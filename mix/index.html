@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1b22">
+<title>Тренировка · Греческий с детективом Котом</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../shared/icon-192.png">
+<link rel="apple-touch-icon" href="../shared/icon-192.png">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+// Practice: a fresh mix of questions from every solved case, so there is something to do after the last lesson.
+import { runLesson } from '../shared/lesson.js';
+import { LESSONS } from '../shared/lessons.js';
+import { stars } from '../shared/store.js';
+
+const QUESTIONS = 12, PER_PART = 4;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const solved = LESSONS.filter(l => stars(l.n));
+// nothing solved yet (the page was opened by its address): practise on the first lesson
+const from = solved.length ? solved : LESSONS.slice(0, 1);
+const lessons = await Promise.all(from.map(l => import(`../${l.n}/data.js`)));
+const pool = lessons.flatMap(({ default: d }) => {
+  let nth = 0;
+  return d.scenes.flatMap(scene => scene.rounds.map(r => ({ ...r, scene, words: d.words, help: d.helps[nth++] })));
+});
+const picked = shuffle(pool).slice(0, QUESTIONS);
+
+runLesson({
+  id: 'mix',
+  practice: true,
+  kicker: 'Тренировка',
+  title: 'Большая тренировка',
+  comic: [
+    { bg: 'village', cast: ['cat', 'mystery'], text: 'Все дела раскрыты? Настоящий детектив тренируется каждый день!', say: 'Πάμε πάλι!', sayRu: 'Давай ещё раз!' },
+    { bg: 'garden', cast: ['turtle'], text: 'Вопросы из разных дел…', say: 'Ωχ!', sayRu: 'Ой!' },
+    { bg: 'mountain', cast: ['mouflon'], text: '…и каждый раз новые.', say: 'Καλή επιτυχία!', sayRu: 'Удачи!' },
+  ],
+  intro: { cards: [] },
+  startLabel: 'Начать',
+  task: 'Какое слово пропущено? Выбери.',
+  scenes: Array.from({ length: Math.ceil(picked.length / PER_PART) }, (_, k) => ({ rounds: picked.slice(k * PER_PART, (k + 1) * PER_PART) })),
+  end: { title: 'Тренировка окончена!', bg: 'village', cast: ['turtle', 'cat', 'donkey'], text: 'Отличная работа! В следующий раз вопросы будут другими.' },
+});
+</script>
+</body>
+</html>

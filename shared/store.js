@@ -18,6 +18,23 @@ export function addUser(raw, avatar) {
   save(s);
   return null;
 }
+/** Returns an error message for the player, or null when the profile was renamed. */
+export function renameUser(old, raw) {
+  const name = raw.trim().slice(0, 12), s = load(), u = find(s, old);
+  if (!u) throw new Error('No such player: ' + old);
+  if (!name) return 'Напиши имя!';
+  if (name !== old && find(s, name)) return 'Такой детектив уже есть!';
+  u.name = name;
+  if (s.current === old) s.current = name;
+  save(s);
+  return null;
+}
+export function setAvatar(name, avatar) {
+  const s = load(), u = find(s, name);
+  if (!u) throw new Error('No such player: ' + name);
+  u.avatar = avatar;
+  save(s);
+}
 export function selectUser(name) { const s = load(); s.current = name; save(s); }
 export function removeUser(name) {
   const s = load();
