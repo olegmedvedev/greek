@@ -33,6 +33,8 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .bg-beach { --sky: #5fc6e8; --ground: #f6e3a1; }
 .bg-mountain { --sky: #a9bfe6; --ground: #eef3f7; }
 
+/* the main button stays in view even when the screen above it has to scroll */
+.title > .btn { position: sticky; bottom: 6px; z-index: 2; flex: none; }
 .title { --sun: 150px; padding: 22px 18px 26px; gap: 14px; justify-content: space-between; overflow-y: auto; }
 .hero { flex: 1 0 110px; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
 .hero svg { height: 100%; max-height: 260px; }
@@ -48,7 +50,7 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .story { background: var(--cream) radial-gradient(rgba(0,0,0,.08) 2.4px, transparent 3px) 0 0 / 18px 18px; justify-content: flex-start; }
 .story .btn { margin-top: auto; }
 .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.frame { display: flex; flex-direction: column; min-height: 150px; padding: 6px 6px 0; overflow: hidden; border: 4px solid var(--ink); border-radius: 6px; box-shadow: 4px 5px 0 var(--ink);
+.frame { display: flex; flex-direction: column; min-height: min(150px, 22vh); padding: 6px 6px 0; overflow: hidden; border: 4px solid var(--ink); border-radius: 6px; box-shadow: 4px 5px 0 var(--ink);
   --sun: 40px; animation: pop .4s var(--delay) backwards; }
 .frame:first-child { grid-column: span 2; }
 .frame:nth-child(odd) { rotate: -.6deg; }
@@ -72,7 +74,28 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .path .bar { grid-column: 1 / -1; height: 16px; background: #d9d9de; border: 3px solid var(--ink); border-radius: 99px; }
 .path span { font-weight: 500; }
 
-.intro { padding: 18px 14px 22px; gap: 12px; overflow-y: auto; }
+/* meeting the rule: one flip card per screen, the button always in the same place at the bottom */
+.learn { padding: 12px 14px 16px; gap: 10px; background: var(--cream) radial-gradient(rgba(0,0,0,.08) 2.4px, transparent 3px) 0 0 / 18px 18px; }
+.learn-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dots { display: flex; justify-content: center; gap: 5px; }
+.dots i { width: 11px; height: 11px; background: #d9d9de; border: 2px solid var(--ink); border-radius: 50%; }
+.dots .on { background: var(--yellow); }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+.stage .bubble { max-width: 100%; font-size: clamp(16px, 4.6vw, 19px); font-weight: 700; animation: pop .3s; }
+.stage .hero { flex: 0 1 190px; }
+.flip { width: min(100%, 340px); min-height: min(250px, 42vh); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px;
+  border: 5px solid var(--ink); border-radius: 18px; box-shadow: 6px 8px 0 var(--ink); text-align: center; rotate: -1.5deg; }
+.flip i { font-style: normal; color: var(--ink); }
+.flip.front { background: var(--yellow) radial-gradient(rgba(0,0,0,.1) 2.4px, transparent 3px) 0 0 / 18px 18px; animation: pop .3s; }
+.flip.front b { font-size: clamp(36px, 12vw, 58px); font-weight: 900; line-height: 1.1; color: var(--red); }
+.flip.front span { padding: 3px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 99px; font-size: 16px; }
+.flip.back { background: #fff; cursor: pointer; animation: turn .35s; }
+.flip.back b { font-size: 30px; font-weight: 900; color: var(--red); }
+.flip.back strong { font-size: 22px; font-weight: 900; }
+.flip.back em { margin-top: 10px; font-style: normal; font-size: 19px; }
+.flip.back small { font-size: 15px; font-weight: 500; }
+body.voice .flip em::after { content: " 🔊"; font-size: .7em; }
+.actions { flex: none; min-height: 70px; display: flex; align-items: center; justify-content: center; }
 .lead { margin: 0; text-align: center; font-size: 16px; }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .card { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 9px 11px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 4px 0 var(--ink); }
@@ -165,6 +188,18 @@ dialog.rules form { display: flex; justify-content: center; }
   .opts.long .opt { padding: 5px 4px; font-size: 18px; }
   .task, .ru { font-size: 15px; }
 }
+/* the opening comic on a short phone: smaller, so the Start button does not sit on top of the panels */
+@media (max-height: 700px) {
+  .story { gap: 9px; padding: 12px 14px 14px; }
+  .story h1.comic { font-size: 25px; }
+  .story .link { display: none; }
+  .frame { min-height: 0; }
+  .frame .row { gap: 6px; padding-top: 5px; }
+  .frame .caption { font-size: 12.5px; }
+  .frame .bubble { font-size: 14px; }
+  .figs svg { height: 9.5vh; }
+  .frame:first-child .figs svg { height: 13vh; }
+}
 /* phone held sideways: scene on the left, answers on the right */
 @media (orientation: landscape) and (max-height: 520px) {
   #app { max-width: none; }
@@ -179,5 +214,6 @@ dialog.rules form { display: flex; justify-content: center; }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.12); } }
 @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 @keyframes breathe { 50% { transform: scale(1.04); } }
+@keyframes turn { from { transform: rotateY(90deg); } }
 @keyframes hop { 30% { transform: translateY(-16px) rotate(-4deg); } 60% { transform: translateY(0); } 80% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
