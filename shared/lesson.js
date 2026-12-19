@@ -47,6 +47,8 @@ function watchVoices() {
 // options for a verb ending are written "-ω"; inside the sentence the hyphen goes away
 const filled = r => r.q.replace('___', r.ok.replace(/^-/, ''));
 const ruLine = r => r.ru.split('\n')[0].replace(/^— /, '');
+// word chips are shown without the punctuation that would give the order away
+const bare = w => w.replace(/[.,;!…]+$/, '');
 const CHEERS = ['Μπράβο!', 'Σωστά!', 'Τέλεια!'];
 const PAIRS_PER_BOARD = 4;
 const CHEER_EVERY = 5; // tasks between two pep talks
@@ -220,13 +222,12 @@ export function runLesson(L) {
     const r = rounds[t.ri];
     const said = T.placed.map(k => T.words[k]).join(' ');
     const left = T.done ? `<span class="fill">${said}</span>` : `${said} <b class="gap">…</b>`;
-    const want = T.words[T.placed.length];
-    const nudge = T.miss >= 2 ? T.order.find(k => !T.placed.includes(k) && T.words[k] === want) : -1;
+    const nudge = T.miss >= 2 ? T.placed.length : -1;
     const tip = T.miss >= 2 ? 'Смотри: нужное слово подсвечено.' : T.miss ? 'Не то слово. Перечитай перевод: что идёт дальше?' : '';
     const panel = T.done
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
       : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b>${tip ? `<small>${tip}</small>` : ''}</p>
-         <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip ${k === nudge ? 'next' : ''}" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${T.words[k].replace(/[.,;!…]+$/, '')}</button>`).join('')}</div>`;
+         <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip ${k === nudge ? 'next' : ''}" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${bare(T.words[k])}</button>`).join('')}</div>`;
     // the cast of the scene the story is in now; the phrase itself may come from an earlier talk
     const here = L.scenes[t.si]?.bg ? L.scenes[t.si] : r.scene;
     const caption = here === r.scene ? 'Кот записывает в блокнот. Помоги собрать фразу!' : `Кот листает блокнот: что он спрашивал у ${r.scene.name}?`;
@@ -321,9 +322,10 @@ export function runLesson(L) {
   }
 
   function onWord(k) {
-    // compared by text, so a repeated word can be taken from either chip
-    if (T.words[k] === T.words[T.placed.length]) {
-      T.placed.push(k);
+    // Chips of a repeated word look the same even when one of them ends a sentence («μου» and «μου.»),
+    // so either may be tapped. The word that belongs at this place is the one that gets used.
+    if (bare(T.words[k]) === bare(T.words[T.placed.length])) {
+      T.placed.push(T.placed.length);
       T.done = T.placed.length === T.words.length;
       T.mood = T.done ? 'ok' : '';
       if (T.done) { sfx.good(); say(T.words.join(' ')); } else sfx.tick();
