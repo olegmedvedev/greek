@@ -6,7 +6,7 @@
 import { art, burst } from './art.js';
 import { LESSONS } from './lessons.js';
 import './offline.js';
-import { current, esc, saveStars } from './store.js';
+import { clearRun, current, esc, loadRun, saveRun, saveStars, stars } from './store.js';
 
 const MUTE_KEY = 'greek-muted';
 let muted = localStorage.getItem(MUTE_KEY) === '1';
@@ -73,24 +73,30 @@ export function runLesson(L) {
     <p class="note">${L.intro.tip}</p><form method="dialog"><button class="btn">Понятно</button></form>`;
   document.body.append(rules);
 
-  // S is the run and survives a reload; T is the task on screen and does not
-  const runKey = `greek-run-${L.id}-${me}`;
+  // S is the run: it is saved with the player and survives closing the app. T is the task on screen and is not saved.
+  // the signature drops a saved run if the lesson's questions have changed since
+  const sig = rounds.map(r => r.ok).join('|');
   let S, T, pauseUntil = 0;
-  const save = () => sessionStorage.setItem(runKey, JSON.stringify(S));
+  const save = () => saveRun(L.id, S);
   const task = () => S.tasks[S.pos];
 
   function newRun() {
-    const tasks = warmups.map((w, wi) => ({ type: 'pairs', wi, pick: shuffle(w.map((_, k) => k)).slice(0, PAIRS_PER_BOARD) }));
+    // once the case is solved the story is known, so on a replay the questions come in a new order
+    const replay = stars(L.id) > 0;
+    const tasks = [];
     let ri = 0;
-    for (const scene of L.scenes) {
+    L.scenes.forEach((scene, si) => {
       const ids = scene.rounds.map(() => ri++);
-      for (const id of ids) tasks.push({ type: 'pick', ri: id });
+      for (const id of replay ? shuffle([...ids]) : ids) tasks.push({ type: 'pick', ri: id });
       // a phrase of 3-6 words is long enough to think about and short enough to fit on a phone
       const size = id => filled(rounds[id]).split(' ').length;
       const handy = ids.filter(id => size(id) >= 3 && size(id) <= 6);
       tasks.push({ type: 'build', ri: handy.length ? shuffle(handy)[0] : ids.reduce((a, b) => size(b) < size(a) ? b : a) });
-    }
-    S = { tasks, pos: 0, dirty: [], missed: [] };
+      // a warm-up is a change of activity, so it sits between scenes rather than right after the intro cards
+      const w = warmups[si];
+      if (w) tasks.push({ type: 'pairs', wi: si, pick: shuffle(w.map((_, k) => k)).slice(0, PAIRS_PER_BOARD) });
+    });
+    S = { sig, tasks, pos: 0, dirty: [], missed: [] };
     startTask();
   }
 
@@ -102,6 +108,7 @@ export function runLesson(L) {
     if (t.type === 'build') {
       T.words = filled(rounds[t.ri]).split(' ');
       T.placed = [];
+      T.miss = 0;
       T.order = T.words.map((_, k) => k);
       for (let n = 0; n < 5 && T.order.every((k, at) => k === at); n++) shuffle(T.order);
     }
@@ -124,7 +131,7 @@ export function runLesson(L) {
     // the story so far, told as a three-panel comic that appears panel by panel
     const frame = (p, k) => `<div class="frame bg-${p.bg}" style="--delay:${k * 0.5}s">
       <div class="caption">${p.text}</div>
-      <div class="row"><span class="figs">${p.cast.map(c => art[c]).join('')}</span>${p.say ? `<div class="bubble" data-say="${esc(p.say)}">${p.say}</div>` : ''}</div>
+      <div class="row"><span class="figs">${p.cast.map(c => art[c]).join('')}</span>${p.say ? `<div class="bubble" data-say="${esc(p.say)}" role="button" tabindex="0">${p.say}<small>${p.sayRu}</small></div>` : ''}</div>
     </div>`;
     app.innerHTML = `<section class="screen title story">
       <div class="kicker">${L.kicker}</div>
@@ -150,14 +157,14 @@ export function runLesson(L) {
     }
     else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
     else if (open) {
-      stage = `<div class="flip back" data-say="${esc(c.ex)}"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small></div>`;
+      stage = `<div class="flip back" data-say="${esc(c.ex)}" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small></div>`;
       action = next;
     } else {
       stage = `<button class="flip front" data-act="flip"><b>${c.gr}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
       action = '<p class="task">Угадай и нажми на карточку!</p>';
     }
     app.innerHTML = `<section class="screen learn">
-      <div class="learn-top"><span class="kicker">${L.intro.title}</span><button class="link" data-act="start">Пропустить</button></div>
+      <div class="learn-top">${k ? '<button class="link" data-act="unslide">← Назад</button>' : `<span class="kicker">${L.intro.title}</span>`}<button class="link" data-act="start">Пропустить</button></div>
       <div class="dots">${Array.from({ length: last + 1 }, (_, n) => `<i class="${n <= k ? 'on' : ''}"></i>`).join('')}</div>
       <div class="stage">${stage}</div>
       <div class="actions">${action}</div>
@@ -178,8 +185,8 @@ export function runLesson(L) {
     return `<div class="scene bg-${s.bg} ${T.mood}">
       <div class="caption">${caption}</div>
       <div class="talk">
-        <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}"` : ''}>${left}</div>
-        <div class="bubble right" data-say="${esc(r.a)}">${r.a}</div>
+        <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}" role="button" tabindex="0"` : ''}>${left}</div>
+        <div class="bubble right" data-say="${esc(r.a)}" role="button" tabindex="0">${r.a}</div>
       </div>
       <div class="cast">
         <div class="char">${art.cat}</div>
@@ -205,10 +212,13 @@ export function runLesson(L) {
     const r = rounds[t.ri];
     const said = T.placed.map(k => T.words[k]).join(' ');
     const left = T.done ? `<span class="fill">${said}</span>` : `${said} <b class="gap">…</b>`;
+    const want = T.words[T.placed.length];
+    const nudge = T.miss >= 2 ? T.order.find(k => !T.placed.includes(k) && T.words[k] === want) : -1;
+    const tip = T.miss >= 2 ? 'Смотри: нужное слово подсвечено.' : T.miss ? 'Не то слово. Перечитай перевод: что идёт дальше?' : '';
     const panel = T.done
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
-      : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b></p>
-         <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${T.words[k]}</button>`).join('')}</div>`;
+      : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b>${tip ? `<small>${tip}</small>` : ''}</p>
+         <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip ${k === nudge ? 'next' : ''}" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${T.words[k].replace(/[.,;!…]+$/, '')}</button>`).join('')}</div>`;
     return sceneHtml(r, 'Кот записывает в блокнот. Помоги собрать фразу!', left, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
   }
 
@@ -219,10 +229,10 @@ export function runLesson(L) {
       return `<button class="pair ${side === 'L' ? 'gr' : 'ru'} ${state}" data-pair="${side}:${k}" ${state === 'done' ? 'disabled' : ''}>${items[k][side === 'L' ? 0 : 1]}</button>`;
     };
     return `<div class="warm">
-        <div class="caption">Разминка. Найди пару: нажми слово слева, потом его значение справа.</div>
+        <div class="caption">Перерыв на разминку! Найди пару: нажми слово слева, потом его значение справа.</div>
         <div class="pairs">${t.pick.map((k, row) => cell('L', k) + cell('R', T.right[row])).join('')}</div>
       </div>
-      <div class="panel">${T.done ? `<p class="ru">Отлично! Теперь к делу.</p>${nextBtn()}` : '<p class="task">Не помнишь? Нажми <b>?</b> наверху и подсмотри правило.</p>'}</div>`;
+      <div class="panel">${T.done ? `<p class="ru">Отлично! Идём дальше.</p>${nextBtn()}` : '<p class="task">Не помнишь? Нажми <b>?</b> наверху и подсмотри правило.</p>'}</div>`;
   }
 
   function render() {
@@ -235,10 +245,10 @@ export function runLesson(L) {
     save();
     const done = S.pos, left = S.tasks.length - S.pos, part = done / S.tasks.length;
     const slips = S.dirty.filter(p => p >= done - CHEER_EVERY).length;
-    const [word, text] = slips >= 3 ? ['Μην ανησυχείς!', 'Ошибаться не страшно — так и учатся! Если трудно, загляни в правило: кнопка «?» наверху.']
+    const [word, text] = slips >= 3 ? ['Κουράγιο!', 'Ошибаться не страшно — так и учатся! Если трудно, загляни в правило: кнопка «?» наверху.']
       : part < 0.4 ? ['Μπράβο!', 'Отличное начало! Ты настоящий детектив.']
       : part < 0.7 ? ['Τέλεια!', 'Половина пути позади! Так держать.']
-      : ['Σχεδόν φτάσαμε!', 'Осталось совсем чуть-чуть. Финал уже близко!'];
+      : ['Λίγο ακόμα!', 'Осталось совсем чуть-чуть. Финал уже близко!'];
     app.innerHTML = `<section class="screen title cheer bg-${L.end.bg}">
       <div class="sticker">${burst(word)}</div>
       <div class="hero">${art.cat}</div>
@@ -248,29 +258,30 @@ export function runLesson(L) {
         <b>Пройдено: ${done} из ${S.tasks.length}</b><span>Осталось: ${left}</span>
       </div>
       <button class="btn" data-act="go">Дальше →</button>
+      <a class="link rest" href="../">Отдохнуть и продолжить потом</a>
     </section>`;
     sfx.fanfare();
   }
 
   function end() {
-    sessionStorage.removeItem(runKey);
+    clearRun(L.id);
     const total = S.tasks.filter(t => !t.again).length, bad = S.dirty.length;
-    const stars = bad <= 1 ? 3 : bad <= 3 ? 2 : bad <= 6 ? 1 : 0;
-    if (stars) saveStars(L.id, stars);
+    const won = bad <= 1 ? 3 : bad <= 3 ? 2 : bad <= total * 0.7 ? 1 : 0;
+    if (won) saveStars(L.id, won);
     const next = LESSONS.find(l => l.n === L.id + 1);
     const review = S.missed.map(ri => `<li><b>${filled(rounds[ri])}</b><span>${ruLine(rounds[ri])}</span></li>`).join('');
     app.innerHTML = `<section class="screen title bg-${L.end.bg}">
       <div class="kicker">${L.kicker}</div>
-      <h1 class="comic">${stars ? L.end.title : 'Дело не раскрыто!'}</h1>
-      <div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></div>
+      <h1 class="comic">${won ? L.end.title : 'Дело не раскрыто!'}</h1>
+      <div class="stars">${'★'.repeat(won)}<span>${'★'.repeat(3 - won)}</span></div>
       <div class="hero duo">${L.end.cast.map(k => art[k]).join('')}</div>
-      <p class="note">${stars ? L.end.text : 'Улики запутались: слишком много ошибок. Посмотри правило и попробуй ещё раз — у тебя получится!'}<br>
+      <p class="note">${won ? L.end.text : 'Улики запутались: слишком много ошибок. Посмотри правило и попробуй ещё раз — у тебя получится!'}<br>
         <b>${esc(me)}, без ошибок: ${total - bad} из ${total}</b></p>
       ${review ? `<div class="review"><b>Повтори эти фразы:</b><ul>${review}</ul></div>` : ''}
-      ${stars && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a><button class="link" data-act="start">Пройти ещё раз</button>` : '<button class="btn" data-act="start">Ещё раз</button>'}
+      ${won && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a><button class="link" data-act="start">Пройти ещё раз</button>` : '<button class="btn" data-act="start">Ещё раз</button>'}
       <a class="link" href="../">Все уроки</a>
     </section>`;
-    if (stars) sfx.fanfare(); else sfx.bad();
+    if (won) sfx.fanfare(); else sfx.bad();
   }
 
   function onPick(w) {
@@ -281,7 +292,7 @@ export function runLesson(L) {
       sfx.good(); say(filled(r));
     } else {
       T.tried.push(w);
-      T.hint = `<b>${w}</b> ${L.words[w]}. ${r.hint}`;
+      T.hint = `<b>${w}</b> ${L.words[w]}. ${r.hint}${task().again ? '' : '<small>Этот вопрос ещё вернётся в конце урока.</small>'}`;
       T.mood = 'bad';
       pauseUntil = Date.now() + WRONG_PAUSE_MS;
       soil(true); sfx.bad();
@@ -296,7 +307,7 @@ export function runLesson(L) {
       T.done = T.placed.length === T.words.length;
       T.mood = T.done ? 'ok' : '';
       if (T.done) { sfx.good(); say(T.words.join(' ')); } else sfx.tick();
-    } else { T.mood = 'bad'; soil(false); sfx.bad(); }
+    } else { T.mood = 'bad'; T.miss++; soil(false); sfx.bad(); }
     render();
   }
 
@@ -323,16 +334,17 @@ export function runLesson(L) {
     sfx.click();
     if (d.act === 'intro') intro();
     else if (d.act === 'slide') intro(I.k + 1);
+    else if (d.act === 'unslide') intro(I.k - 1);
     else if (d.act === 'flip') { intro(I.k, true); say(L.intro.cards[I.k - 1].ex); }
     else if (d.act === 'start') newRun();
     else if (d.act === 'next') {
       if (S.pos + 1 >= S.tasks.length) end();
-      else if (++S.pos % CHEER_EVERY === 0) cheer();
+      else if (++S.pos % CHEER_EVERY === 0 && S.tasks.length - S.pos > 2) cheer();
       else startTask();
     }
     else if (d.act === 'go') startTask();
     else if (d.act === 'rules') rules.showModal();
-    else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = rounds[task().ri].ru.replace('\n', '<br>'); soil(false); render(); }
+    else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = rounds[task().ri].ru.replace('\n', '<br>'); render(); }
     else if (d.act === 'mute') {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
@@ -342,7 +354,11 @@ export function runLesson(L) {
     }
   });
 
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); }
+  });
+
   watchVoices();
-  const saved = sessionStorage.getItem(runKey);
-  if (saved) { S = JSON.parse(saved); startTask(); } else title();
+  const saved = loadRun(L.id);
+  if (saved?.sig === sig) { S = saved; startTask(); } else title();
 }

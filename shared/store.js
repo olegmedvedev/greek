@@ -30,6 +30,20 @@ export function removeUser(name) {
 export const avatar = name => find(load(), name).avatar ?? 'cat';
 export const stars = (lesson, name = current()) => find(load(), name)?.stars[lesson] ?? 0;
 export const totalStars = name => Object.values(find(load(), name).stars).reduce((a, b) => a + b, 0);
+/** The unfinished run of a lesson, or null. */
+export const loadRun = lesson => { const s = load(); return find(s, s.current)?.runs?.[lesson] ?? null; };
+export function saveRun(lesson, run) {
+  const s = load(), u = find(s, s.current);
+  if (!u) throw new Error('No player selected');
+  (u.runs ??= {})[lesson] = run;
+  save(s);
+}
+export function clearRun(lesson) {
+  const s = load(), u = find(s, s.current);
+  if (!u) throw new Error('No player selected');
+  if (u.runs) delete u.runs[lesson];
+  save(s);
+}
 /** Keeps the best result. */
 export function saveStars(lesson, n) {
   const s = load(), u = find(s, s.current);
