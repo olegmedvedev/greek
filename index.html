@@ -95,9 +95,9 @@ import './shared/offline.js';
 import { addUser, avatar, clearRun, current, esc, loadRun, removeUser, renameUser, selectUser, setAvatar, stars, totalStars, users } from './shared/store.js';
 
 const AVATARS = ['cat', 'turtle', 'mouflon', 'donkey'];
-// total stars needed for each rank
-const RANKS = [[0, 'Стажёр'], [4, 'Сыщик'], [9, 'Детектив'], [15, 'Старший детектив'], [21, 'Легенда Кипра']];
 const MAX_STARS = LESSONS.length * 3;
+// each rank needs a share of all the stars, so the ladder stretches as lessons are added
+const RANKS = [[0, 'Стажёр'], [0.2, 'Сыщик'], [0.45, 'Детектив'], [0.7, 'Старший детектив'], [1, 'Легенда Кипра']].map(([share, name]) => [Math.ceil(share * MAX_STARS), name]);
 const app = document.getElementById('app');
 // a lesson opened without a player sends the visitor here and expects them back
 const wanted = Number(new URLSearchParams(location.search).get('to'));

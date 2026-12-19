@@ -7,4 +7,7 @@ export const LESSONS = [
   { n: 5, title: 'Завтра на море!', topic: 'Будущее время', gr: 'θα πάω, θα φάω', who: 'turtle', bg: '#5fc6e8' },
   { n: 6, title: 'Кто съел арбуз?', topic: 'Прошедшее время', gr: 'έφαγα, πήγα', who: 'mouflon', bg: '#f7a35c' },
   { n: 7, title: 'Машина времени', topic: 'Три времени', gr: 'χτες, τώρα, αύριο', who: 'donkey', bg: '#c9b6f0' },
+  { n: 8, title: 'Поход на рынок', topic: 'Род предметов', gr: 'ο, η, το', who: 'watermelon', bg: '#f6e3a1' },
+  { n: 9, title: 'Гости едут!', topic: 'Один и много', gr: 'οι φίλοι, τα παιδιά', who: 'yiayiaHappy', bg: '#f7a35c' },
+  { n: 10, title: 'Прятки', topic: 'Где и куда', gr: 'στον, στην, στο', who: 'turtle', bg: '#8fbf5a' },
 ];
