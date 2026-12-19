@@ -10,4 +10,13 @@ export const LESSONS = [
   { n: 8, title: 'Поход на рынок', topic: 'Род предметов', gr: 'ο, η, το', who: 'watermelon', bg: '#f6e3a1' },
   { n: 9, title: 'Гости едут!', topic: 'Один и много', gr: 'οι φίλοι, τα παιδιά', who: 'yiayiaHappy', bg: '#f7a35c' },
   { n: 10, title: 'Прятки', topic: 'Где и куда', gr: 'στον, στην, στο', who: 'turtle', bg: '#8fbf5a' },
+  { n: 11, title: 'Фотоохота', topic: 'Кого? Что?', gr: 'τον, την, το', who: 'cat', bg: '#5fc6e8' },
+  { n: 12, title: 'Бюро находок', topic: 'Мой, твой, его', gr: 'μου, σου, του', who: 'bag', bg: '#f6e3a1' },
+  { n: 13, title: 'Упрямый Муфлон', topic: 'Не и нет', gr: 'δεν, μην, όχι', who: 'mouflon', bg: '#a9bfe6' },
+  { n: 14, title: 'Словесный портрет', topic: 'Какой? Какая?', gr: 'καλός, καλή, καλό', who: 'yiayia', bg: '#8fd3f4' },
+  { n: 15, title: 'Счёт на рынке', topic: 'Числа до 12', gr: 'ένα, δύο, τρία…', who: 'donkey', bg: '#f6e3a1' },
+  { n: 16, title: 'Неделя Кота', topic: 'Дни недели', gr: 'Δευτέρα, Τρίτη…', who: 'ball', bg: '#5fc6e8' },
+  { n: 17, title: 'Кот-тренер', topic: 'Просьбы и команды', gr: 'έλα, πάρε, δώσε', who: 'turtle', bg: '#8fbf5a' },
+  { n: 18, title: 'Семейный альбом', topic: 'Семья', gr: 'μαμά, μπαμπάς…', who: 'yiayiaHappy', bg: '#f7a35c' },
+  { n: 19, title: 'Что нужно Коту?', topic: 'Еда, одежда, дом', gr: 'ψωμί, καπέλο…', who: 'cheese', bg: '#c9b6f0' },
 ];
