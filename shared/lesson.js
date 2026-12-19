@@ -5,6 +5,7 @@
 // A wrong pick comes back at the end of the lesson, and too many mistakes leave the case unsolved.
 import { art, burst } from './art.js';
 import { LESSONS } from './lessons.js';
+import './offline.js';
 import { current, esc, saveStars } from './store.js';
 
 const MUTE_KEY = 'greek-muted';
