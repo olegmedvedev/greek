@@ -49,6 +49,7 @@ const filled = r => r.q.replace('___', r.ok.replace(/^-/, ''));
 const ruLine = r => r.ru.split('\n')[0].replace(/^— /, '');
 const CHEERS = ['Μπράβο!', 'Σωστά!', 'Τέλεια!'];
 const PAIRS_PER_BOARD = 4;
+const CHEER_EVERY = 5; // tasks between two pep talks
 const WRONG_PAUSE_MS = 900; // long enough that tapping every button is slower than reading
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -120,11 +121,15 @@ export function runLesson(L) {
   }
 
   function title() {
-    app.innerHTML = `<section class="screen title bg-village">
+    // the story so far, told as a three-panel comic that appears panel by panel
+    const frame = (p, k) => `<div class="frame bg-${p.bg}" style="--delay:${k * 0.5}s">
+      <div class="caption">${p.text}</div>
+      <div class="row"><span class="figs">${p.cast.map(c => art[c]).join('')}</span>${p.say ? `<div class="bubble" data-say="${esc(p.say)}">${p.say}</div>` : ''}</div>
+    </div>`;
+    app.innerHTML = `<section class="screen title story">
       <div class="kicker">${L.kicker}</div>
       <h1 class="comic">${L.title}</h1>
-      <div class="hero">${art.cat}</div>
-      <p class="note">${L.teaser}</p>
+      <div class="strip">${L.comic.map(frame).join('')}</div>
       <button class="btn" data-act="intro">Начать</button>
       <a class="link" href="../">Все уроки</a>
     </section>`;
@@ -144,6 +149,7 @@ export function runLesson(L) {
   const topBar = () => `<div class="top-bar">
     <a class="ico" href="../" aria-label="Выйти к списку уроков">✕</a>
     <div class="bar"><i style="width:${Math.round(100 * (S.pos + (T.done ? 1 : 0)) / S.tasks.length)}%"></i></div>
+    <span class="steps">${S.pos + 1} из ${S.tasks.length}</span>
     <button class="ico" data-act="rules" aria-label="Показать правило">?</button>
     <button class="ico" data-act="mute" aria-label="${muted ? 'Включить звук' : 'Выключить звук'}">${muted ? '🔇' : '🔊'}</button>
   </div>`;
@@ -204,6 +210,28 @@ export function runLesson(L) {
   function render() {
     const t = task();
     app.innerHTML = `<section class="screen play">${topBar()}${t.type === 'pick' ? pickHtml(t) : t.type === 'build' ? buildHtml(t) : pairsHtml(t)}</section>`;
+  }
+
+  /** A breather between tasks: praise, and how much is done and left. */
+  function cheer() {
+    save();
+    const done = S.pos, left = S.tasks.length - S.pos, part = done / S.tasks.length;
+    const slips = S.dirty.filter(p => p >= done - CHEER_EVERY).length;
+    const [word, text] = slips >= 3 ? ['Μην ανησυχείς!', 'Ошибаться не страшно — так и учатся! Если трудно, загляни в правило: кнопка «?» наверху.']
+      : part < 0.4 ? ['Μπράβο!', 'Отличное начало! Ты настоящий детектив.']
+      : part < 0.7 ? ['Τέλεια!', 'Половина пути позади! Так держать.']
+      : ['Σχεδόν φτάσαμε!', 'Осталось совсем чуть-чуть. Финал уже близко!'];
+    app.innerHTML = `<section class="screen title cheer bg-${L.end.bg}">
+      <div class="sticker">${burst(word)}</div>
+      <div class="hero">${art.cat}</div>
+      <p class="note">${text}</p>
+      <div class="path">
+        <div class="bar"><i style="width:${Math.round(100 * part)}%"></i></div>
+        <b>Пройдено: ${done} из ${S.tasks.length}</b><span>Осталось: ${left}</span>
+      </div>
+      <button class="btn" data-act="go">Дальше →</button>
+    </section>`;
+    sfx.fanfare();
   }
 
   function end() {
@@ -277,7 +305,12 @@ export function runLesson(L) {
     sfx.click();
     if (d.act === 'intro') intro();
     else if (d.act === 'start') newRun();
-    else if (d.act === 'next') { if (S.pos + 1 < S.tasks.length) { S.pos++; startTask(); } else end(); }
+    else if (d.act === 'next') {
+      if (S.pos + 1 >= S.tasks.length) end();
+      else if (++S.pos % CHEER_EVERY === 0) cheer();
+      else startTask();
+    }
+    else if (d.act === 'go') startTask();
     else if (d.act === 'rules') rules.showModal();
     else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = rounds[task().ri].ru.replace('\n', '<br>'); soil(false); render(); }
     else if (d.act === 'mute') {

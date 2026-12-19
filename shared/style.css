@@ -44,6 +44,34 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .review li b { display: block; color: var(--red); font-size: 17px; }
 .review li span { font-weight: 500; }
 
+/* the lesson's opening comic */
+.story { background: var(--cream) radial-gradient(rgba(0,0,0,.08) 2.4px, transparent 3px) 0 0 / 18px 18px; justify-content: flex-start; }
+.story .btn { margin-top: auto; }
+.strip { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.frame { display: flex; flex-direction: column; min-height: 150px; padding: 6px 6px 0; overflow: hidden; border: 4px solid var(--ink); border-radius: 6px; box-shadow: 4px 5px 0 var(--ink);
+  --sun: 40px; animation: pop .4s var(--delay) backwards; }
+.frame:first-child { grid-column: span 2; }
+.frame:nth-child(odd) { rotate: -.6deg; }
+.frame:nth-child(even) { rotate: .8deg; }
+.frame .caption { align-self: stretch; max-width: none; padding: 4px 7px; font-size: 13.5px; line-height: 1.25; transform: none; box-shadow: 2px 2px 0 var(--ink); }
+/* narrow panels stack the bubble over the figures; the wide first one puts it beside them */
+.frame .row { flex: 1; display: flex; flex-direction: column-reverse; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; }
+.frame:first-child .row { flex-direction: row; align-items: flex-end; justify-content: center; gap: 6px; }
+.figs { display: flex; align-items: flex-end; justify-content: center; }
+.figs svg { flex: none; height: clamp(70px, 11vh, 104px); }
+.frame:first-child .figs svg { height: clamp(92px, 14vh, 136px); }
+.frame .bubble { max-width: 96%; padding: 4px 9px; border-width: 3px; border-radius: 14px; font-size: 15px; }
+.frame:first-child .bubble { align-self: flex-start; max-width: 48%; margin-top: 4px; }
+.frame .bubble::after { left: 16px; bottom: -9px; width: 12px; height: 12px; border-width: 0 3px 3px 0; }
+
+.cheer { --sun: 60px; align-items: stretch; }
+.cheer .sticker { align-self: center; width: min(78%, 300px); animation: pop .4s; }
+.cheer .sticker svg { display: block; }
+.cheer .hero svg { animation: hop 1.1s ease-in-out infinite; }
+.path { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 10px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; font-size: 16px; }
+.path .bar { grid-column: 1 / -1; height: 16px; background: #d9d9de; border: 3px solid var(--ink); border-radius: 99px; }
+.path span { font-weight: 500; }
+
 .intro { padding: 18px 14px 22px; gap: 12px; overflow-y: auto; }
 .lead { margin: 0; text-align: center; font-size: 16px; }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -67,6 +95,7 @@ dialog.rules form { display: flex; justify-content: center; }
 .top-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--ink); }
 .ico { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; background: var(--yellow); color: var(--ink); border: 0; border-radius: 50%; font-size: 17px; font-weight: 900; text-decoration: none; }
 .bar { flex: 1; height: 12px; background: #3a3a44; border-radius: 6px; overflow: hidden; }
+.steps { flex: none; color: #fff; font-size: 14px; white-space: nowrap; }
 .bar i { display: block; height: 100%; background: var(--yellow); border-radius: 6px; transition: width .3s; }
 
 /* never shrinks below its content: on a short screen the page scrolls instead of the cast covering the buttons */
