@@ -28,6 +28,11 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
     linear-gradient(var(--sky), #e6f6fd 72%); }
 [class*="bg-"]::after { content: ""; position: absolute; inset: auto 0 0 0; height: 17%; background: var(--ground); border-top: 4px solid var(--ink); }
 [class*="bg-"] > * { position: relative; z-index: 1; }
+/* the drawn landscape stands on the horizon: behind the cast, in front of the sky, its foot hidden by the ground strip */
+[class*="bg-"] > .backdrop { position: absolute; left: 0; right: 0; bottom: 17%; z-index: 0; pointer-events: none; }
+.backdrop svg, .cloud svg { display: block; width: 100%; }
+[class*="bg-"] > .cloud { position: absolute; top: 20%; left: 5%; width: 24%; z-index: 0; pointer-events: none; animation: drift 16s ease-in-out infinite alternate; }
+[class*="bg-"] > .cloud.far { top: 36%; left: 44%; width: 15%; opacity: .9; animation-duration: 23s; }
 .bg-garden { --ground: #8fbf5a; }
 .bg-evening { --sky: #f7a35c; }
 .bg-beach { --sky: #5fc6e8; --ground: #f6e3a1; }
@@ -242,5 +247,6 @@ dialog.rules form { display: flex; justify-content: center; }
 @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 @keyframes breathe { 50% { transform: scale(1.04); } }
 @keyframes turn { from { transform: rotateY(90deg); } }
+@keyframes drift { to { transform: translateX(30%); } }
 @keyframes hop { 30% { transform: translateY(-16px) rotate(-4deg); } 60% { transform: translateY(0); } 80% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
