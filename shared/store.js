@@ -1,0 +1,37 @@
+// Local player profiles: everything lives in this browser's localStorage, no accounts or passwords.
+const KEY = 'greek-profiles';
+const load = () => JSON.parse(localStorage.getItem(KEY) ?? '{"users":[],"current":null}');
+const save = s => localStorage.setItem(KEY, JSON.stringify(s));
+const find = (s, name) => s.users.find(u => u.name === name);
+
+export const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+export const users = () => load().users;
+export const current = () => { const s = load(); return find(s, s.current)?.name ?? null; };
+
+/** Returns an error message for the player, or null when the profile was created and selected. */
+export function addUser(raw) {
+  const name = raw.trim().slice(0, 12), s = load();
+  if (!name) return 'Напиши своё имя!';
+  if (find(s, name)) return 'Такой детектив уже есть!';
+  s.users.push({ name, stars: {} });
+  s.current = name;
+  save(s);
+  return null;
+}
+export function selectUser(name) { const s = load(); s.current = name; save(s); }
+export function removeUser(name) {
+  const s = load();
+  s.users = s.users.filter(u => u.name !== name);
+  if (s.current === name) s.current = null;
+  save(s);
+}
+
+export const stars = (lesson, name = current()) => find(load(), name)?.stars[lesson] ?? 0;
+export const totalStars = name => Object.values(find(load(), name).stars).reduce((a, b) => a + b, 0);
+/** Keeps the best result. */
+export function saveStars(lesson, n) {
+  const s = load(), u = find(s, s.current);
+  if (!u) throw new Error('No player selected');
+  u.stars[lesson] = Math.max(n, u.stars[lesson] ?? 0);
+  save(s);
+}
