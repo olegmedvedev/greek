@@ -45,6 +45,8 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 .pic svg { display: block; width: 100%; height: 100%; }
 .txt { flex: 1; min-width: 0; }
 .txt b { display: block; font-size: 19px; font-weight: 900; line-height: 1.15; }
+.pick { overflow: hidden; }
+.pick .txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .txt small { display: block; margin: 3px 0 4px; font-size: 14.5px; font-weight: 500; }
 .txt em { font-style: normal; font-weight: 800; color: #0d5eaf; }
 .restart { margin-top: 4px; font-size: 14px; }
@@ -65,7 +67,8 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: none; border: 0; text-align: left; }
 .mini { flex: none; padding: 9px 14px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 99px; font-size: 15px; font-weight: 900; box-shadow: 0 3px 0 var(--ink); }
 .mini:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.mini.del { background: #fff; }
+.mini.del { background: #fff; padding: 9px 11px; }
+.player { flex-wrap: nowrap; }
 .new-player { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--cream); border: 4px dashed var(--ink); border-radius: 14px; }
 .new-player label { font-weight: 900; }
 .new-player div { display: flex; gap: 8px; }
@@ -89,7 +92,7 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 import { art, burst, flag } from './shared/art.js';
 import { LESSONS } from './shared/lessons.js';
 import './shared/offline.js';
-import { addUser, avatar, clearRun, current, esc, loadRun, removeUser, selectUser, stars, totalStars, users } from './shared/store.js';
+import { addUser, avatar, clearRun, current, esc, loadRun, removeUser, renameUser, selectUser, setAvatar, stars, totalStars, users } from './shared/store.js';
 
 const AVATARS = ['cat', 'turtle', 'mouflon', 'donkey'];
 // total stars needed for each rank
@@ -125,6 +128,8 @@ function home(me) {
     ${paused ? `<button class="link restart" data-restart="${paused.n}">Начать дело №${paused.n} сначала</button>` : ''}
     <h2 class="tape">Дела детектива</h2>
     ${LESSONS.map((l, k) => card(l, k, next)).join('')}
+    ${done >= 2 ? `<a class="case" href="mix/" style="--tilt:1deg"><span class="num">★</span><span class="pic" style="--bg:#ffd23a">${art.mystery}</span>
+      <span class="txt"><b>Большая тренировка</b><small>Вопросы из всех раскрытых дел, каждый раз новые</small></span><span class="go">▶</span></a>` : ''}
     <div class="case soon" style="--tilt:-1deg"><span class="pic">?</span><span class="txt"><b>Новое дело скоро…</b><small>Кот уже идёт по следу!</small></span></div>`;
 }
 
@@ -133,6 +138,8 @@ function who(error = '') {
     ${wanted ? '<p class="note">Сначала выбери детектива, и дело сразу откроется.</p>' : ''}
     ${users().map(u => `<div class="player"><button class="pick" data-user="${esc(u.name)}">${face(u.name)}
       <span class="txt"><b>${esc(u.name)}</b><small>★ ${totalStars(u.name)} из ${MAX_STARS}</small></span></button>
+      <button class="mini del" data-hero="${esc(u.name)}" aria-label="Сменить героя игрока ${esc(u.name)}">🎭</button>
+      <button class="mini del" data-rename="${esc(u.name)}" aria-label="Переименовать игрока ${esc(u.name)}">✎</button>
       <button class="mini del" data-del="${esc(u.name)}" aria-label="Удалить игрока ${esc(u.name)}">✕</button></div>`).join('')}
     <form class="new-player">
       <label for="name">Новый детектив</label>
@@ -160,8 +167,19 @@ function enter() {
 }
 
 app.addEventListener('click', e => {
-  const el = e.target.closest('[data-act],[data-user],[data-del],[data-restart]');
+  const el = e.target.closest('[data-act],[data-user],[data-del],[data-restart],[data-hero],[data-rename]');
   if (!el) return;
+  if (el.dataset.hero) {
+    // each tap gives the next hero in the row
+    const name = el.dataset.hero;
+    setAvatar(name, AVATARS[(AVATARS.indexOf(avatar(name)) + 1) % AVATARS.length]);
+    return render();
+  }
+  if (el.dataset.rename) {
+    const typed = prompt('Новое имя детектива:', el.dataset.rename);
+    // null means the dialog was cancelled
+    return typed === null ? undefined : render(renameUser(el.dataset.rename, typed) ?? '');
+  }
   if (el.dataset.restart) {
     const n = el.dataset.restart;
     if (confirm(`Начать дело №${n} сначала? Пройденные шаги пропадут.`)) { clearRun(n); location.href = n + '/'; }

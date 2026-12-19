@@ -59,11 +59,13 @@ export function runLesson(L) {
   // progress is saved per player, so one has to be picked on the home page first
   if (!me) { location.replace('../?to=' + L.id); return; }
   const app = document.getElementById('app');
-  const rounds = L.scenes.flatMap(scene => scene.rounds.map(r => ({ ...r, scene })));
+  // a round may bring its own scene, words and help: the practice page mixes rounds of several lessons
+  let nth = 0;
+  const rounds = L.scenes.flatMap(scene => scene.rounds.map(r => ({ scene, words: L.words, help: L.helps?.[nth++], ...r })));
   for (const r of rounds) {
-    if (!r.q.includes('___') || r.opts.includes(r.ok) || [r.ok, ...r.opts].some(w => !L.words[w])) throw new Error('Bad round: ' + r.q);
+    if (!r.q.includes('___') || !r.help || r.opts.includes(r.ok) || [r.ok, ...r.opts].some(w => !r.words[w])) throw new Error('Bad round: ' + r.q);
   }
-  const warmups = L.warmups ?? [L.intro.cards.map(c => [c.gr, c.ru])];
+  const warmups = L.warmups ?? (L.intro.cards.length ? [L.intro.cards.map(c => [c.gr, c.ru])] : []);
   const cardsHtml = `<div class="cards">${L.intro.cards.map(c => `<button class="card" data-say="${esc(c.ex)}">
     <b>${c.gr}</b><span>${c.ru}</span><em>${c.ex}</em><small>${c.exRu}</small></button>`).join('')}</div>`;
 
@@ -77,23 +79,27 @@ export function runLesson(L) {
   // the signature drops a saved run if the lesson's questions have changed since
   const sig = rounds.map(r => r.ok).join('|');
   let S, T, pauseUntil = 0;
-  const save = () => saveRun(L.id, S);
+  const save = () => { if (!L.practice) saveRun(L.id, S); };
   const task = () => S.tasks[S.pos];
 
   function newRun() {
     // once the case is solved the story is known, so on a replay the questions come in a new order
-    const replay = stars(L.id) > 0;
-    const tasks = [];
+    const replay = !L.practice && stars(L.id) > 0;
+    const tasks = [], built = [];
     let ri = 0, earlier = null;
     L.scenes.forEach((scene, si) => {
       const ids = scene.rounds.map(() => ri++);
       for (const id of replay ? shuffle([...ids]) : ids) tasks.push({ type: 'pick', ri: id });
-      // a phrase of 3-6 words is long enough to think about and short enough to fit on a phone
+      // The phrase to build comes from the scene before, when there is one: recalling teaches more than copying.
+      // Never the same phrase twice in a lesson.
       const size = id => filled(rounds[id]).split(' ').length;
-      // taken from the scene before, when there is one: recalling a phrase teaches more than copying it
-      const pool = earlier ?? ids;
+      const fresh = list => list.filter(id => !built.includes(id));
+      const pool = earlier && fresh(earlier).length ? fresh(earlier) : fresh(ids);
+      // 3-6 words: long enough to think about, short enough to fit on a phone
       const handy = pool.filter(id => size(id) >= 3 && size(id) <= 6);
-      tasks.push({ type: 'build', ri: handy.length ? shuffle(handy)[0] : pool.reduce((a, b) => size(b) < size(a) ? b : a) });
+      const pick = handy.length ? shuffle(handy)[0] : pool.reduce((a, b) => size(b) < size(a) ? b : a);
+      built.push(pick);
+      tasks.push({ type: 'build', ri: pick, si });
       earlier = ids;
       // a warm-up is a change of activity, so it sits between scenes rather than right after the intro cards
       const w = warmups[si];
@@ -140,7 +146,7 @@ export function runLesson(L) {
       <div class="kicker">${L.kicker}</div>
       <h1 class="comic">${L.title}</h1>
       <div class="strip">${L.comic.map(frame).join('')}</div>
-      <button class="btn" data-act="intro">Начать</button>
+      <button class="btn" data-act="${L.intro.cards.length ? 'intro' : 'start'}">Начать</button>
       <a class="link" href="../">Все уроки</a>
     </section>`;
   }
@@ -160,7 +166,7 @@ export function runLesson(L) {
     }
     else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
     else if (open) {
-      stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small></div>`;
+      stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small><span class="tap">нажми ещё раз — и дальше</span></div>`;
       action = next;
     } else {
       stage = `<button class="flip front" data-act="flip"><b>${c.gr}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
@@ -178,18 +184,17 @@ export function runLesson(L) {
     <a class="ico" href="../" aria-label="Выйти к списку уроков">✕</a>
     <div class="bar"><i style="width:${Math.round(100 * (S.pos + (T.done ? 1 : 0)) / S.tasks.length)}%"></i></div>
     <span class="steps">${S.pos + 1} из ${S.tasks.length}</span>
-    <button class="ico" data-act="rules" aria-label="Показать правило">?</button>
+    ${L.intro.cards.length ? '<button class="ico" data-act="rules" aria-label="Показать правило">?</button>' : ''}
     <button class="ico" data-act="mute" aria-label="${muted ? 'Включить звук' : 'Выключить звук'}">${muted ? '🔇' : '🔊'}</button>
   </div>`;
   const nextBtn = () => `<button class="btn" data-act="next">${S.pos + 1 < S.tasks.length ? 'Дальше →' : 'Готово!'}</button>`;
 
-  function sceneHtml(r, caption, left, sayLeft) {
-    const s = r.scene;
+  function sceneHtml(s, caption, left, sayLeft, reply) {
     return `<div class="scene bg-${s.bg} ${T.mood}">${scenery(s.bg)}
       <div class="caption">${caption}</div>
       <div class="talk">
         <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}" role="button" tabindex="0"` : ''}>${left}</div>
-        <div class="bubble right" data-say="${esc(r.a)}" role="button" tabindex="0">${r.a}</div>
+        ${reply ? `<div class="bubble right" data-say="${esc(reply)}" role="button" tabindex="0">${reply}</div>` : ''}
       </div>
       <div class="cast">
         <div class="char">${art.cat}</div>
@@ -204,11 +209,11 @@ export function runLesson(L) {
     const q = r.q.replace('___', T.done ? `<b class="fill">${r.ok.replace(/^-/, '')}</b>` : '<b class="gap">?</b>');
     const panel = T.done
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
-      : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || L.task}</p>
-         <div class="opts ${T.order.some(o => o.length > 8 || o.includes(' ')) ? 'long' : ''}">${T.order.map(o => `<button class="opt" data-pick="${esc(o)}" ${T.tried.includes(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>
-         ${T.helped ? '' : '<button class="help" data-act="help">Что ответил свидетель?</button>'}`;
+      : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || (t.again ? '<b>Повторение.</b> Этот вопрос уже был — вспомни! ' : '') + L.task}</p>
+         <div class="opts ${T.order.some(o => o.length > 8 || o.includes(' ')) ? 'long' : ''} ${Date.now() < pauseUntil ? 'wait' : ''}">${T.order.map(o => `<button class="opt" data-pick="${esc(o)}" ${T.tried.includes(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>
+         ${T.helped ? '' : '<button class="help" data-act="help">Не понимаю фразу</button>'}`;
     const caption = t.again ? 'Повторение. Этот вопрос уже был — вспомни!' : r.scene.caption;
-    return sceneHtml(r, caption, q, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
+    return sceneHtml(r.scene, caption, q, T.done && filled(r), r.a) + `<div class="panel">${panel}</div>`;
   }
 
   function buildHtml(t) {
@@ -222,7 +227,10 @@ export function runLesson(L) {
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
       : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b>${tip ? `<small>${tip}</small>` : ''}</p>
          <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip ${k === nudge ? 'next' : ''}" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${T.words[k].replace(/[.,;!…]+$/, '')}</button>`).join('')}</div>`;
-    return sceneHtml(r, 'Кот листает блокнот. Помоги собрать фразу!', left, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
+    // the cast of the scene the story is in now; the phrase itself may come from an earlier talk
+    const here = L.scenes[t.si]?.bg ? L.scenes[t.si] : r.scene;
+    const caption = here === r.scene ? 'Кот записывает в блокнот. Помоги собрать фразу!' : `Кот листает блокнот: что он спрашивал у ${r.scene.name}?`;
+    return sceneHtml(here, caption, left, T.done && filled(r), here === r.scene ? r.a : '') + `<div class="panel">${panel}</div>`;
   }
 
   function pairsHtml(t) {
@@ -269,23 +277,25 @@ export function runLesson(L) {
   }
 
   function end() {
-    clearRun(L.id);
+    if (!L.practice) clearRun(L.id);
     const total = S.tasks.filter(t => !t.again).length, bad = S.dirty.length;
     const won = bad <= 1 ? 3 : bad <= 3 ? 2 : bad <= total * 0.7 ? 1 : 0;
-    if (won) saveStars(L.id, won);
+    if (won && !L.practice) saveStars(L.id, won);
     const next = LESSONS.find(l => l.n === L.id + 1);
     const review = S.missed.map(ri => `<li><b>${filled(rounds[ri])}</b><span>${ruLine(rounds[ri])}</span></li>`).join('');
     app.innerHTML = `<section class="screen title story finale">
       <div class="kicker">${L.kicker}</div>
       <h1 class="comic">${won ? L.end.title : 'Дело не раскрыто!'}</h1>
       <div class="stars">${'★'.repeat(won)}<span>${'★'.repeat(3 - won)}</span></div>
-      <div class="frame final bg-${L.end.bg}" style="--delay:0s">${scenery(L.end.bg)}
-        <div class="row"><span class="figs">${L.end.cast.map(k => art[k]).join('')}</span></div>
+      <div class="frame final ${won ? '' : 'lost'} bg-${L.end.bg}" style="--delay:0s">${scenery(L.end.bg)}
+        <div class="row"><span class="figs">${(won ? L.end.cast : ['cat', 'mystery']).map(k => art[k]).join('')}</span></div>
       </div>
       <p class="note">${won ? L.end.text : 'Улики запутались: слишком много ошибок. Посмотри правило и попробуй ещё раз — у тебя получится!'}<br>
         <b>${esc(me)}, без ошибок: ${total - bad} из ${total}</b></p>
       ${review ? `<div class="review"><b>Повтори эти фразы:</b><ul>${review}</ul></div>` : ''}
-      ${won && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a><button class="link" data-act="start">Пройти ещё раз</button>` : '<button class="btn" data-act="start">Ещё раз</button>'}
+      ${L.practice ? '<a class="btn" href="./">Новая тренировка</a>'
+        : won && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a><button class="link" data-act="start">Пройти ещё раз</button>`
+        : '<button class="btn" data-act="start">Ещё раз</button>'}
       <a class="link" href="../">Все уроки</a>
     </section>`;
     if (won) sfx.fanfare(); else sfx.bad();
@@ -299,10 +309,13 @@ export function runLesson(L) {
       sfx.good(); say(filled(r));
     } else {
       T.tried.push(w);
-      T.hint = `<b>${w}</b> ${L.words[w]}. ${r.hint}${task().again ? '' : '<small>Этот вопрос ещё вернётся в конце урока.</small>'}`;
+      T.hint = `<b>${w}</b> ${r.words[w]}. ${r.hint}${task().again ? '' : '<small>Этот вопрос ещё вернётся в конце урока.</small>'}`;
       T.mood = 'bad';
       pauseUntil = Date.now() + WRONG_PAUSE_MS;
       soil(true); sfx.bad();
+      // redraw when the pause is over, so the dimmed buttons come back
+      const asked = T;
+      setTimeout(() => { if (T === asked && !T.done) { T.mood = ''; render(); } }, WRONG_PAUSE_MS + 20);
     }
     render();
   }
@@ -351,7 +364,7 @@ export function runLesson(L) {
     }
     else if (d.act === 'go') startTask();
     else if (d.act === 'rules') rules.showModal();
-    else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = `Свидетель отвечает: «${rounds[task().ri].ru.split('\n')[1].replace(/^— /, '')}»`; render(); }
+    else if (d.act === 'help') { T.helped = true; T.mood = ''; const r = rounds[task().ri]; T.hint = `Кот спрашивает: «${r.help}»<br>Свидетель отвечает: «${r.ru.split('\n')[1].replace(/^— /, '')}»`; render(); }
     else if (d.act === 'mute') {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
@@ -366,6 +379,6 @@ export function runLesson(L) {
   });
 
   watchVoices();
-  const saved = loadRun(L.id);
+  const saved = L.practice ? null : loadRun(L.id);
   if (saved?.sig === sig) { S = saved; startTask(); } else title();
 }
