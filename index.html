@@ -47,6 +47,7 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 .txt b { display: block; font-size: 19px; font-weight: 900; line-height: 1.15; }
 .txt small { display: block; margin: 3px 0 4px; font-size: 14.5px; font-weight: 500; }
 .txt em { font-style: normal; font-weight: 800; color: #0d5eaf; }
+.restart { margin-top: -8px; }
 .txt .going { margin: 0 0 4px; font-weight: 800; color: var(--red); }
 .rate { font-size: 24px; line-height: 1; letter-spacing: 2px; color: #d9d9de; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
 .rate i { font-style: normal; color: var(--yellow); }
@@ -86,7 +87,7 @@ a.case:active { transform: translate(4px, 5px); box-shadow: 2px 2px 0 var(--ink)
 import { art, burst, flag } from './shared/art.js';
 import { LESSONS } from './shared/lessons.js';
 import './shared/offline.js';
-import { addUser, avatar, current, esc, loadRun, removeUser, selectUser, stars, totalStars, users } from './shared/store.js';
+import { addUser, avatar, clearRun, current, esc, loadRun, removeUser, selectUser, stars, totalStars, users } from './shared/store.js';
 
 const AVATARS = ['cat', 'turtle', 'mouflon', 'donkey'];
 // total stars needed for each rank
@@ -117,6 +118,7 @@ function home(me) {
       <button class="mini" data-act="switch">Сменить</button></div>
     <p class="rank">${up ? `До звания «${up[1]}» осталось собрать ★ ${up[0] - total}` : 'Ты собрал все звёзды. Высшее звание!'}</p>
     ${next ? `<a class="btn" href="${next.n}/">▶ ${paused || done ? 'Продолжить' : 'Начать'}: дело №${next.n}</a>` : '<p class="note">Все дела раскрыты! Попробуй собрать все звёзды.</p>'}
+    ${paused ? `<button class="link restart" data-restart="${paused.n}">Начать дело №${paused.n} сначала</button>` : ''}
     <h2 class="tape">Дела детектива</h2>
     ${LESSONS.map((l, k) => card(l, k, next)).join('')}
     <div class="case soon" style="--tilt:-1deg"><span class="pic">?</span><span class="txt"><b>Новое дело скоро…</b><small>Кот уже идёт по следу!</small></span></div>`;
@@ -154,8 +156,13 @@ function enter() {
 }
 
 app.addEventListener('click', e => {
-  const el = e.target.closest('[data-act],[data-user],[data-del]');
+  const el = e.target.closest('[data-act],[data-user],[data-del],[data-restart]');
   if (!el) return;
+  if (el.dataset.restart) {
+    const n = el.dataset.restart;
+    if (confirm(`Начать дело №${n} сначала? Пройденные шаги пропадут.`)) { clearRun(n); location.href = n + '/'; }
+    return;
+  }
   if (el.dataset.user) { selectUser(el.dataset.user); return enter(); }
   if (el.dataset.act === 'switch') picking = true;
   else if (!confirm(`Удалить игрока «${el.dataset.del}» и весь его прогресс?`)) return;
