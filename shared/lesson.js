@@ -135,14 +135,32 @@ export function runLesson(L) {
     </section>`;
   }
 
-  function intro() {
-    app.innerHTML = `<section class="screen intro">
-      <h2 class="comic">${L.intro.title}</h2>
-      <p class="lead">${L.intro.text}</p>
-      ${cardsHtml}
-      <p class="note">${L.intro.tip}</p>
-      <p class="novoice">На этом устройстве нет греческого голоса, поэтому фразы не озвучиваются.</p>
-      <button class="btn" data-act="start">${L.startLabel}</button>
+  // The rule is met one card at a time: guess first, then turn the card over.
+  // Slide 0 is the rule itself, then one slide per card, then the tip.
+  let I;
+  function intro(k = 0, open = false) {
+    I = { k, open };
+    const cards = L.intro.cards, last = cards.length + 1, c = cards[k - 1];
+    const talk = text => `<div class="bubble">${text}</div><div class="hero">${art.cat}</div>`;
+    const next = '<button class="btn" data-act="slide">Дальше →</button>';
+    let stage, action;
+    if (k === 0) {
+      stage = talk(L.intro.text) + '<p class="novoice">На этом устройстве нет греческого голоса, поэтому фразы не озвучиваются.</p>';
+      action = next;
+    }
+    else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
+    else if (open) {
+      stage = `<div class="flip back" data-say="${esc(c.ex)}"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small></div>`;
+      action = next;
+    } else {
+      stage = `<button class="flip front" data-act="flip"><b>${c.gr}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
+      action = '<p class="task">Угадай и нажми на карточку!</p>';
+    }
+    app.innerHTML = `<section class="screen learn">
+      <div class="learn-top"><span class="kicker">${L.intro.title}</span><button class="link" data-act="start">Пропустить</button></div>
+      <div class="dots">${Array.from({ length: last + 1 }, (_, n) => `<i class="${n <= k ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="stage">${stage}</div>
+      <div class="actions">${action}</div>
     </section>`;
   }
 
@@ -304,6 +322,8 @@ export function runLesson(L) {
     if (d.pair) return onPair(d.pair[0], Number(d.pair.slice(2)));
     sfx.click();
     if (d.act === 'intro') intro();
+    else if (d.act === 'slide') intro(I.k + 1);
+    else if (d.act === 'flip') { intro(I.k, true); say(L.intro.cards[I.k - 1].ex); }
     else if (d.act === 'start') newRun();
     else if (d.act === 'next') {
       if (S.pos + 1 >= S.tasks.length) end();
