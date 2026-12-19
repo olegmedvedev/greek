@@ -65,6 +65,27 @@ export const art = {
     <ellipse cx="60" cy="75" rx="16" ry="11" fill="#f4f1e8"/>
     <circle cx="54" cy="75" r="2.2" fill="${INK}" stroke="none"/><circle cx="66" cy="75" r="2.2" fill="${INK}" stroke="none"/>
     ${eyes(50, 70, 52)}`),
+  // props for the intro comics, same canvas as the characters so they line up with them
+  cheese: svg(`${shadow}<ellipse cx="60" cy="122" rx="46" ry="10" fill="#fff"/>
+    <rect x="22" y="84" width="76" height="36" rx="7" fill="#fff3c2"/>
+    <path d="M36 92l14 20M54 92l14 20M72 92l14 20" stroke="#c9974f" stroke-width="5"/>`),
+  mystery: svg(`<circle cx="60" cy="86" r="38" fill="#ffd23a"/>
+    <text x="60" y="108" text-anchor="middle" font-size="62" font-weight="900" fill="#e8392b" stroke-width="3" paint-order="stroke">?</text>`),
+  bag: svg(`${shadow}<path d="M44 70q0-22 16-22t16 22" fill="none" stroke-width="7"/>
+    <path d="M40 62l6-28 8 28zM58 60l6-32 8 32zM74 64l5-24 7 24z" fill="#f5921e"/>
+    <path d="M46 34l-4-8M46 34l4-9M64 28l-4-9M64 28l5-8M79 40l-3-8M79 40l5-7" stroke="#45a03c"/>
+    <path d="M26 70h68l-6 58H32z" fill="#e8392b"/>
+    <rect x="50" y="88" width="20" height="16" rx="3" fill="#ffd23a"/>`),
+  watermelon: svg(`${shadow}<path d="M16 86a44 44 0 0 0 88 0z" fill="#3f8f4a"/>
+    <path d="M26 86a34 34 0 0 0 68 0z" fill="#ff5a5a"/>
+    <circle cx="46" cy="98" r="3" fill="${INK}" stroke="none"/><circle cx="60" cy="107" r="3" fill="${INK}" stroke="none"/><circle cx="74" cy="98" r="3" fill="${INK}" stroke="none"/>`),
+  ball: svg(`${shadow}<circle cx="60" cy="92" r="36" fill="#fff"/>
+    <path d="M60 56a36 36 0 0 1 31 54L60 92z" fill="#e8392b"/><path d="M60 56a36 36 0 0 0-31 54L60 92z" fill="#2f7be0"/>
+    <path d="M29 110a36 36 0 0 0 62 0L60 92z" fill="#ffd23a"/><circle cx="60" cy="92" r="6" fill="#fff"/>`),
+  machine: svg(`${shadow}<path d="M60 40V22"/><circle cx="60" cy="18" r="6" fill="#e8392b"/>
+    <rect x="24" y="40" width="72" height="88" rx="10" fill="#9aa3ab"/>
+    <circle cx="60" cy="76" r="24" fill="#fff"/><path d="M60 76V60M60 76l12 8"/>
+    <circle cx="40" cy="114" r="5" fill="#ffd23a"/><circle cx="60" cy="114" r="5" fill="#45a03c"/><circle cx="80" cy="114" r="5" fill="#e8392b"/>`),
 };
 
 art.yiayiaHappy = art.yiayia.replace('<path d="M52 68q8-5 16 0" fill="none" stroke-width="3"/>', '<path d="M51 65q9 8 18 0" fill="none" stroke-width="3"/>').replace('<path d="M42 62q-4 8 0 10q4-2 0-10z" fill="#7fc4e0" stroke-width="2"/>', '');
