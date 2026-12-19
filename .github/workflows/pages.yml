@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # static site, no build: publish only the pages themselves
-      - run: mkdir site && cp -r index.html shared [0-9]* site/
+      - run: mkdir site && cp -r index.html manifest.webmanifest shared [0-9]* site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
