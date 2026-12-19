@@ -84,14 +84,17 @@ export function runLesson(L) {
     // once the case is solved the story is known, so on a replay the questions come in a new order
     const replay = stars(L.id) > 0;
     const tasks = [];
-    let ri = 0;
+    let ri = 0, earlier = null;
     L.scenes.forEach((scene, si) => {
       const ids = scene.rounds.map(() => ri++);
       for (const id of replay ? shuffle([...ids]) : ids) tasks.push({ type: 'pick', ri: id });
       // a phrase of 3-6 words is long enough to think about and short enough to fit on a phone
       const size = id => filled(rounds[id]).split(' ').length;
-      const handy = ids.filter(id => size(id) >= 3 && size(id) <= 6);
-      tasks.push({ type: 'build', ri: handy.length ? shuffle(handy)[0] : ids.reduce((a, b) => size(b) < size(a) ? b : a) });
+      // taken from the scene before, when there is one: recalling a phrase teaches more than copying it
+      const pool = earlier ?? ids;
+      const handy = pool.filter(id => size(id) >= 3 && size(id) <= 6);
+      tasks.push({ type: 'build', ri: handy.length ? shuffle(handy)[0] : pool.reduce((a, b) => size(b) < size(a) ? b : a) });
+      earlier = ids;
       // a warm-up is a change of activity, so it sits between scenes rather than right after the intro cards
       const w = warmups[si];
       if (w) tasks.push({ type: 'pairs', wi: si, pick: shuffle(w.map((_, k) => k)).slice(0, PAIRS_PER_BOARD) });
@@ -157,7 +160,7 @@ export function runLesson(L) {
     }
     else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
     else if (open) {
-      stage = `<div class="flip back" data-say="${esc(c.ex)}" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small></div>`;
+      stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small></div>`;
       action = next;
     } else {
       stage = `<button class="flip front" data-act="flip"><b>${c.gr}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
@@ -203,7 +206,7 @@ export function runLesson(L) {
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
       : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || L.task}</p>
          <div class="opts ${T.order.some(o => o.length > 8 || o.includes(' ')) ? 'long' : ''}">${T.order.map(o => `<button class="opt" data-pick="${esc(o)}" ${T.tried.includes(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>
-         ${T.helped ? '' : '<button class="help" data-act="help">Не понимаю фразу</button>'}`;
+         ${T.helped ? '' : '<button class="help" data-act="help">Что ответил свидетель?</button>'}`;
     const caption = t.again ? 'Повторение. Этот вопрос уже был — вспомни!' : r.scene.caption;
     return sceneHtml(r, caption, q, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
   }
@@ -219,7 +222,7 @@ export function runLesson(L) {
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
       : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b>${tip ? `<small>${tip}</small>` : ''}</p>
          <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip ${k === nudge ? 'next' : ''}" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${T.words[k].replace(/[.,;!…]+$/, '')}</button>`).join('')}</div>`;
-    return sceneHtml(r, 'Кот записывает в блокнот. Помоги собрать фразу!', left, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
+    return sceneHtml(r, 'Кот листает блокнот. Помоги собрать фразу!', left, T.done && filled(r)) + `<div class="panel">${panel}</div>`;
   }
 
   function pairsHtml(t) {
@@ -249,9 +252,11 @@ export function runLesson(L) {
       : part < 0.4 ? ['Μπράβο!', 'Отличное начало! Ты настоящий детектив.']
       : part < 0.7 ? ['Τέλεια!', 'Половина пути позади! Так держать.']
       : ['Λίγο ακόμα!', 'Осталось совсем чуть-чуть. Финал уже близко!'];
-    app.innerHTML = `<section class="screen title cheer bg-${L.end.bg}">${scenery(L.end.bg)}
-      <div class="sticker">${burst(word)}</div>
-      <div class="hero">${art.cat}</div>
+    app.innerHTML = `<section class="screen title story cheer">
+      <div class="frame final bg-${L.end.bg}" style="--delay:0s">${scenery(L.end.bg)}
+        <div class="sticker">${burst(word)}</div>
+        <div class="row"><span class="figs">${art.cat}</span></div>
+      </div>
       <p class="note">${text}</p>
       <div class="path">
         <div class="bar"><i style="width:${Math.round(100 * part)}%"></i></div>
@@ -270,11 +275,13 @@ export function runLesson(L) {
     if (won) saveStars(L.id, won);
     const next = LESSONS.find(l => l.n === L.id + 1);
     const review = S.missed.map(ri => `<li><b>${filled(rounds[ri])}</b><span>${ruLine(rounds[ri])}</span></li>`).join('');
-    app.innerHTML = `<section class="screen title bg-${L.end.bg}">${scenery(L.end.bg)}
+    app.innerHTML = `<section class="screen title story finale">
       <div class="kicker">${L.kicker}</div>
       <h1 class="comic">${won ? L.end.title : 'Дело не раскрыто!'}</h1>
       <div class="stars">${'★'.repeat(won)}<span>${'★'.repeat(3 - won)}</span></div>
-      <div class="hero duo">${L.end.cast.map(k => art[k]).join('')}</div>
+      <div class="frame final bg-${L.end.bg}" style="--delay:0s">${scenery(L.end.bg)}
+        <div class="row"><span class="figs">${L.end.cast.map(k => art[k]).join('')}</span></div>
+      </div>
       <p class="note">${won ? L.end.text : 'Улики запутались: слишком много ошибок. Посмотри правило и попробуй ещё раз — у тебя получится!'}<br>
         <b>${esc(me)}, без ошибок: ${total - bad} из ${total}</b></p>
       ${review ? `<div class="review"><b>Повтори эти фразы:</b><ul>${review}</ul></div>` : ''}
@@ -318,7 +325,7 @@ export function runLesson(L) {
       T.matched.push(k); T.sel = null;
       T.done = T.matched.length === task().pick.length;
       if (T.done) sfx.good(); else sfx.tick();
-    } else { T.wrong = { [side]: k, [T.sel.side]: T.sel.k }; T.sel = null; soil(false); sfx.bad(); }
+    } else { T.wrong = { [side]: k, [T.sel.side]: T.sel.k }; T.sel = null; sfx.bad(); }
     render();
   }
 
@@ -344,7 +351,7 @@ export function runLesson(L) {
     }
     else if (d.act === 'go') startTask();
     else if (d.act === 'rules') rules.showModal();
-    else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = rounds[task().ri].ru.replace('\n', '<br>'); render(); }
+    else if (d.act === 'help') { T.helped = true; T.mood = ''; T.hint = `Свидетель отвечает: «${rounds[task().ri].ru.split('\n')[1].replace(/^— /, '')}»`; render(); }
     else if (d.act === 'mute') {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');

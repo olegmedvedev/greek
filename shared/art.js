@@ -19,12 +19,12 @@ const yiayia = happy => svg(`${shadow}
   <rect x="53" y="106" width="14" height="12" rx="2" fill="#f7efdc" stroke-width="2.5"/>
   ${cord('M41 84q-11 12-6 26', '#6a5aa8', 6)}${cord('M79 84q11 12 6 26', '#54468c', 6)}
   <circle cx="35" cy="112" r="5.5" fill="#f2c9a0" stroke-width="3"/><circle cx="85" cy="112" r="5.5" fill="#f2c9a0" stroke-width="3"/>
-  <path d="M34 62q-7-47 26-47t26 47q-3 9-8 12H42q-5-3-8-12z" fill="#3d5a8c"/>
-  ${flat('M70 17q17 8 16 45q-3 9-8 12h-5q9-28-3-57z', '#2e4670')}
+  <path d="M34 62q-7-47 26-47t26 47q-3 9-8 12H42q-5-3-8-12z" fill="#8c3b4a"/>
+  ${flat('M70 17q17 8 16 45q-3 9-8 12h-5q9-28-3-57z', '#6e2c39')}
   ${dot(44, 30, 2, '#fff')}${dot(58, 22, 2, '#fff')}${dot(74, 28, 2, '#fff')}${dot(38, 44, 2, '#fff')}${dot(82, 44, 2, '#fff')}
   <ellipse cx="60" cy="54" rx="22" ry="21" fill="#f2c9a0"/>
   <path d="M39 50q3-18 21-17q18-1 21 17q-9-9-21-8q-12-1-21 8z" fill="#e6e6ec" stroke-width="3"/>
-  <path d="M53 79l7 4 7-4 2 9-9-3-9 3z" fill="#3d5a8c" stroke-width="3"/>
+  <path d="M53 79l7 4 7-4 2 9-9-3-9 3z" fill="#8c3b4a" stroke-width="3"/>
   ${blush(44, 76, 63)}
   <circle cx="50" cy="55" r="8" fill="#fff" stroke-width="3"/><circle cx="70" cy="55" r="8" fill="#fff" stroke-width="3"/>
   <path d="M58 55h4" stroke-width="3"/>
@@ -180,7 +180,10 @@ const backdrops = {
 };
 const cloud = `<svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg"><path d="M22 50q-18 0-16-14q2-12 16-10q2-16 20-16q14 0 20 12q8-8 20-4q12 4 10 16q14 0 14 9t-14 7z" fill="#fff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M30 42h34M74 42h18" stroke="#d5e6f2" stroke-width="4" stroke-linecap="round"/></svg>`;
 /** The layers that turn a plain sky into a place: two clouds and the landscape on the horizon. */
-export const scenery = bg => `<div class="cloud">${cloud}</div><div class="cloud far">${cloud}</div><div class="backdrop">${backdrops[bg]}</div>`;
+// The screen is rebuilt after every tap. A negative delay taken from the clock puts each new cloud
+// where the old one was, so the sky does not jump back. The periods match the durations in style.css.
+const at = seconds => `style="animation-delay:-${((performance.now() / 1000) % (seconds * 2)).toFixed(2)}s"`;
+export const scenery = bg => `<div class="cloud" ${at(16)}>${cloud}</div><div class="cloud far" ${at(23)}>${cloud}</div><div class="backdrop">${backdrops[bg]}</div>`;
 
 /** Greek flag: nine stripes and a white cross in the corner. */
 export const flag = `<svg viewBox="0 0 27 18" xmlns="http://www.w3.org/2000/svg"><rect width="27" height="18" fill="#fff"/><path d="M0 1h27M0 5h27M0 9h27M0 13h27M0 17h27" stroke="#0d5eaf" stroke-width="2"/><rect width="10" height="10" fill="#0d5eaf"/><path d="M5 0v10M0 5h10" stroke="#fff" stroke-width="2"/></svg>`;
