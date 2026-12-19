@@ -3,7 +3,7 @@
 //   pick  - choose the word that fits the dialogue
 //   build - put the words of a phrase from the scene back in order
 // A wrong pick comes back at the end of the lesson, and too many mistakes leave the case unsolved.
-import { art, burst } from './art.js';
+import { art, burst, scenery } from './art.js';
 import { LESSONS } from './lessons.js';
 import './offline.js';
 import { clearRun, current, esc, loadRun, saveRun, saveStars, stars } from './store.js';
@@ -129,7 +129,7 @@ export function runLesson(L) {
 
   function title() {
     // the story so far, told as a three-panel comic that appears panel by panel
-    const frame = (p, k) => `<div class="frame bg-${p.bg}" style="--delay:${k * 0.5}s">
+    const frame = (p, k) => `<div class="frame bg-${p.bg}" style="--delay:${k * 0.5}s">${scenery(p.bg)}
       <div class="caption">${p.text}</div>
       <div class="row"><span class="figs">${p.cast.map(c => art[c]).join('')}</span>${p.say ? `<div class="bubble" data-say="${esc(p.say)}" role="button" tabindex="0">${p.say}<small>${p.sayRu}</small></div>` : ''}</div>
     </div>`;
@@ -182,7 +182,7 @@ export function runLesson(L) {
 
   function sceneHtml(r, caption, left, sayLeft) {
     const s = r.scene;
-    return `<div class="scene bg-${s.bg} ${T.mood}">
+    return `<div class="scene bg-${s.bg} ${T.mood}">${scenery(s.bg)}
       <div class="caption">${caption}</div>
       <div class="talk">
         <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}" role="button" tabindex="0"` : ''}>${left}</div>
@@ -249,7 +249,7 @@ export function runLesson(L) {
       : part < 0.4 ? ['Μπράβο!', 'Отличное начало! Ты настоящий детектив.']
       : part < 0.7 ? ['Τέλεια!', 'Половина пути позади! Так держать.']
       : ['Λίγο ακόμα!', 'Осталось совсем чуть-чуть. Финал уже близко!'];
-    app.innerHTML = `<section class="screen title cheer bg-${L.end.bg}">
+    app.innerHTML = `<section class="screen title cheer bg-${L.end.bg}">${scenery(L.end.bg)}
       <div class="sticker">${burst(word)}</div>
       <div class="hero">${art.cat}</div>
       <p class="note">${text}</p>
@@ -270,7 +270,7 @@ export function runLesson(L) {
     if (won) saveStars(L.id, won);
     const next = LESSONS.find(l => l.n === L.id + 1);
     const review = S.missed.map(ri => `<li><b>${filled(rounds[ri])}</b><span>${ruLine(rounds[ri])}</span></li>`).join('');
-    app.innerHTML = `<section class="screen title bg-${L.end.bg}">
+    app.innerHTML = `<section class="screen title bg-${L.end.bg}">${scenery(L.end.bg)}
       <div class="kicker">${L.kicker}</div>
       <h1 class="comic">${won ? L.end.title : 'Дело не раскрыто!'}</h1>
       <div class="stars">${'★'.repeat(won)}<span>${'★'.repeat(3 - won)}</span></div>
