@@ -62,7 +62,7 @@ function record(texts, ...more) {
   const files = texts.map(() => path.join(tmp, `${wavs++}.wav`));
   if (!texts.length) return { files, log: '' };
   const input = texts.map((text, k) => JSON.stringify({ text, output_file: files[k] })).join('\n') + '\n';
-  const piper = spawnSync(PIPER, ['-m', PIPER_VOICE, '--json-input', '--sentence_silence', '0.25', ...more], { input, encoding: 'utf8' });
+  const piper = spawnSync(PIPER, ['-m', PIPER_VOICE, '--json-input', '--sentence_silence', '0.25', ...more], { input, encoding: 'utf8', maxBuffer: 2 ** 28 });
   if (piper.status !== 0) throw new Error('piper failed: ' + piper.stderr.slice(-800));
   for (const [k, file] of files.entries()) if (!fs.existsSync(file)) throw new Error(`piper wrote nothing for "${texts[k]}"`);
   return { files, log: piper.stderr };
@@ -71,39 +71,37 @@ function record(texts, ...more) {
 const asPhonemes = path.join(tmp, 'phonemes.json');
 fs.writeFileSync(asPhonemes, JSON.stringify({ ...JSON.parse(fs.readFileSync(PIPER_VOICE + '.json', 'utf8')), phoneme_type: 'text' }));
 
-// The voice slurs "z" between vowels in about half of its takes, at random: "παίζω" comes out as "παίω".
-// A phrase with ζ is therefore recorded sentence by sentence from phonemes, with the z doubled, several times over,
-// and the take with the most hissing sounds in it is kept. The soft γ of "εγώ" gets lost the same way; it is
-// doubled too, but it does not hiss, so there is nothing to choose its takes by.
+// The voice slurs consonants at random: in one take "παίζω" comes out as "παίω" and "τυρί" as "ιί", in the next
+// they are clear. So every sentence is recorded several times, from phonemes, and the clearest take is kept.
+// The two sounds it loses most, z and the soft γ of "εγώ", are doubled as well.
 const TAKES = 5;
-/** How clearly the consonants came out: the number of bursts of hiss, then their total length. */
+/** How clearly the consonants came out: a hissing or a stop shows as a burst of hiss, any other as a dip in loudness. */
 function crispness(wav) {
   const data = fs.readFileSync(wav), frame = 331; // 15 ms at 22 kHz
   const at = i => data.readInt16LE(44 + i * 2);
-  let bursts = 0, hissing = 0, run = 0;
+  let bursts = 0, run = 0, dips = 0, falling = false, peak = -Infinity, low = 0;
   for (let start = 2; start + frame <= (data.length - 44) / 2; start += frame) {
     let all = 0, high = 0;
     for (let i = start; i < start + frame; i++) { all += at(i) ** 2; high += (at(i) - 2 * at(i - 1) + at(i - 2)) ** 2; }
-    const hiss = all / frame > 250 ** 2 && high / all > 0.25;
-    run = hiss ? run + 1 : 0;
+    run = all / frame > 250 ** 2 && high / all > 0.25 ? run + 1 : 0;
     if (run === 2) bursts++;
-    if (hiss) hissing++;
+    const level = 10 * Math.log10(all / frame + 1); // dB
+    if (!falling) { peak = Math.max(peak, level); if (peak - level >= 4) { falling = true; low = level; } }
+    else { low = Math.min(low, level); if (level - low >= 4) { dips++; falling = false; peak = level; } }
   }
-  return bursts * 1000 + hissing;
+  return bursts + dips;
 }
 
 const parts = todo.map(([file, text]) => ({ file, text, ...split(text) }));
-const plain = parts.filter(p => p.rest && !/[ζγ]/i.test(p.rest)), slurred = parts.filter(p => /[ζγ]/i.test(p.rest));
-for (const [k, wav] of record(plain.map(p => forSpeech(p.rest))).files.entries()) plain[k].wavs = [wav];
+const voiced = parts.filter(p => p.rest);
 // the debug log is the only place the engine shows the phonemes it made of a text, one line per sentence
-const sentences = record(slurred.map(p => forSpeech(p.rest)), '--debug').log.split('Phonemizing text: ').slice(1)
+const sentences = record(voiced.map(p => forSpeech(p.rest)), '--debug').log.split('Phonemizing text: ').slice(1)
   .map(entry => [...entry.matchAll(/to ids: (.*)/g)].map(m => m[1].trim().replace(/z(?=[ˈˌ]?[aeiou])/g, 'zz').replace(/(?<=[aeiou])ɣ(?=[ˈˌ]?[aou])/g, 'ɣɣ')));
-if (sentences.length !== slurred.length) throw new Error('could not read the phonemes from the piper log');
-const takes = sentences.map(list => list.map(sentence => Array(sentence.includes('z') ? TAKES : 1).fill(sentence)));
-const taken = record(takes.flat(2), '-c', asPhonemes).files;
-for (const [k, p] of slurred.entries()) {
-  p.wavs = takes[k].map(same => taken.splice(0, same.length).map(wav => [crispness(wav), wav]).sort((x, y) => y[0] - x[0]))
-    .map(ranked => (ranked.length > 1 && console.log(p.text, '| takes', ranked.map(r => r[0]).join(' ')), ranked[0][1]));
+if (sentences.length !== voiced.length) throw new Error('could not read the phonemes from the piper log');
+const taken = record(sentences.flat().flatMap(sentence => Array(TAKES).fill(sentence)), '-c', asPhonemes).files;
+for (const [k, p] of voiced.entries()) {
+  p.wavs = sentences[k].map(() => taken.splice(0, TAKES).map(wav => [crispness(wav), wav]).sort((x, y) => y[0] - x[0]))
+    .map(ranked => (console.log(p.text, '| takes', ranked.map(r => r[0]).join(' ')), ranked[0][1]));
 }
 const sounds = parts.filter(p => p.sound);
 for (const [k, wav] of record(sounds.map(p => p.sound), '-c', asPhonemes).files.entries()) sounds[k].wavs = [wav, ...(sounds[k].wavs ?? [])];
