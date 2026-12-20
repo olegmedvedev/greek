@@ -56,24 +56,60 @@ for (const text of phrases.values()) {
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'greek-audio-'));
-function record(jobs, ...more) {
-  if (!jobs.length) return;
-  const input = jobs.map(([text, wav]) => JSON.stringify({ text, output_file: wav })).join('\n') + '\n';
+let wavs = 0;
+/** Records each text into a wav of its own; returns the files and what the engine printed. */
+function record(texts, ...more) {
+  const files = texts.map(() => path.join(tmp, `${wavs++}.wav`));
+  if (!texts.length) return { files, log: '' };
+  const input = texts.map((text, k) => JSON.stringify({ text, output_file: files[k] })).join('\n') + '\n';
   const piper = spawnSync(PIPER, ['-m', PIPER_VOICE, '--json-input', '--sentence_silence', '0.25', ...more], { input, encoding: 'utf8' });
   if (piper.status !== 0) throw new Error('piper failed: ' + piper.stderr.slice(-800));
+  for (const [k, file] of files.entries()) if (!fs.existsSync(file)) throw new Error(`piper wrote nothing for "${texts[k]}"`);
+  return { files, log: piper.stderr };
 }
-const parts = todo.map(([file, text]) => ({ file, text, ...split(text), wav: path.join(tmp, file.replace('.mp3', '')) }));
-record(parts.filter(p => p.rest).map(p => [forSpeech(p.rest), p.wav + '.wav']));
 // the same voice, told to take its input as phonemes
 const asPhonemes = path.join(tmp, 'phonemes.json');
 fs.writeFileSync(asPhonemes, JSON.stringify({ ...JSON.parse(fs.readFileSync(PIPER_VOICE + '.json', 'utf8')), phoneme_type: 'text' }));
-record(parts.filter(p => p.sound).map(p => [p.sound, p.wav + '-sound.wav']), '-c', asPhonemes);
+
+// The voice slurs "z" between vowels in about half of its takes, at random: "παίζω" comes out as "παίω".
+// A phrase with ζ is therefore recorded sentence by sentence from phonemes, with the z doubled, several times over,
+// and the take with the most hissing sounds in it is kept.
+const TAKES = 5;
+/** How clearly the consonants came out: the number of bursts of hiss, then their total length. */
+function crispness(wav) {
+  const data = fs.readFileSync(wav), frame = 331; // 15 ms at 22 kHz
+  const at = i => data.readInt16LE(44 + i * 2);
+  let bursts = 0, hissing = 0, run = 0;
+  for (let start = 2; start + frame <= (data.length - 44) / 2; start += frame) {
+    let all = 0, high = 0;
+    for (let i = start; i < start + frame; i++) { all += at(i) ** 2; high += (at(i) - 2 * at(i - 1) + at(i - 2)) ** 2; }
+    const hiss = all / frame > 250 ** 2 && high / all > 0.25;
+    run = hiss ? run + 1 : 0;
+    if (run === 2) bursts++;
+    if (hiss) hissing++;
+  }
+  return bursts * 1000 + hissing;
+}
+
+const parts = todo.map(([file, text]) => ({ file, text, ...split(text) }));
+const plain = parts.filter(p => p.rest && !/ζ/i.test(p.rest)), slurred = parts.filter(p => /ζ/i.test(p.rest));
+for (const [k, wav] of record(plain.map(p => forSpeech(p.rest))).files.entries()) plain[k].wavs = [wav];
+// the debug log is the only place the engine shows the phonemes it made of a text, one line per sentence
+const sentences = record(slurred.map(p => forSpeech(p.rest)), '--debug').log.split('Phonemizing text: ').slice(1)
+  .map(entry => [...entry.matchAll(/to ids: (.*)/g)].map(m => m[1].trim().replace(/z(?=[ˈˌ]?[aeiou])/g, 'zz')));
+if (sentences.length !== slurred.length) throw new Error('could not read the phonemes from the piper log');
+const takes = sentences.map(list => list.map(sentence => Array(sentence.includes('z') ? TAKES : 1).fill(sentence)));
+const taken = record(takes.flat(2), '-c', asPhonemes).files;
+for (const [k, p] of slurred.entries()) {
+  p.wavs = takes[k].map(same => taken.splice(0, same.length).map(wav => [crispness(wav), wav]).sort((x, y) => y[0] - x[0]))
+    .map(ranked => (ranked.length > 1 && console.log(p.text, '| takes', ranked.map(r => r[0]).join(' ')), ranked[0][1]));
+}
+const sounds = parts.filter(p => p.sound);
+for (const [k, wav] of record(sounds.map(p => p.sound), '-c', asPhonemes).files.entries()) sounds[k].wavs = [wav, ...(sounds[k].wavs ?? [])];
 
 for (const p of parts) {
-  const wavs = [p.sound && p.wav + '-sound.wav', p.rest && p.wav + '.wav'].filter(Boolean);
-  for (const wav of wavs) if (!fs.existsSync(wav)) throw new Error(`piper wrote nothing for "${p.text}"`);
   // mono, the voice's own 22 kHz, about 48 kbit/s: small, and speech stays clear
-  execFileSync(FFMPEG, ['-v', 'error', '-y', ...wavs.flatMap(wav => ['-i', wav]), '-filter_complex', `concat=n=${wavs.length}:v=0:a=1`,
+  execFileSync(FFMPEG, ['-v', 'error', '-y', ...p.wavs.flatMap(wav => ['-i', wav]), '-filter_complex', `concat=n=${p.wavs.length}:v=0:a=1`,
     '-ac', '1', '-ar', '22050', '-codec:a', 'libmp3lame', '-b:a', '48k', path.join(out, p.file)]);
 }
 fs.rmSync(tmp, { recursive: true });
