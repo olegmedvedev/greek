@@ -40,7 +40,10 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .bg-mountain { --sky: #a9bfe6; --ground: #eef3f7; }
 
 /* the main button stays in view even when the screen above it has to scroll */
-.title > .btn { position: sticky; bottom: 6px; z-index: 2; flex: none; }
+.title > .btn, .title > .exits { position: sticky; bottom: 6px; z-index: 2; flex: none; }
+.exits { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.exits .btn { min-width: 0; padding: 14px 20px; }
+.exits .btn.menu { background: #fff; font-size: 17px; padding: 11px 14px; animation: none; }
 .title { --sun: 150px; padding: 22px 18px max(26px, env(safe-area-inset-bottom)); gap: 14px; justify-content: space-between; overflow-y: auto; }
 .hero { flex: 1 0 110px; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
 .hero svg { height: 100%; max-height: 260px; }
