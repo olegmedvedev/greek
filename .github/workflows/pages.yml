@@ -23,7 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # static site, no build: publish only the pages themselves
-      - run: mkdir site && cp -r index.html manifest.webmanifest sw.js shared mix [0-9]* site/
+      - run: mkdir site && cp -r index.html manifest.webmanifest sw.js shared mix sound [0-9]* site/
+      # shown at the bottom of the home page, so anyone can tell which build a device is running
+      - run: sed -i "s/__VERSION__/$(TZ=Asia/Nicosia date +'%d.%m.%Y %H:%M') · ${GITHUB_SHA::7}/" site/shared/lessons.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

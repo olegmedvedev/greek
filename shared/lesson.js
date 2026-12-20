@@ -45,15 +45,27 @@ const sfx = {
   fanfare: () => chord([0, 4, 7, 12], 0.25, 0.11, 0.18),
 };
 
+/** A short message over the game, for problems the player should know about. */
+function notify(text) {
+  document.querySelector('.toast')?.remove();
+  const el = Object.assign(document.createElement('p'), { className: 'toast', textContent: text });
+  el.setAttribute('role', 'alert');
+  document.body.append(el);
+  setTimeout(() => el.remove(), 6000);
+}
+
 const greekVoice = () => window.speechSynthesis?.getVoices().some(v => v.lang.startsWith('el'));
 function say(text) {
   if (muted || !greekVoice()) return; // a non-Greek voice would mangle the words, silence is better
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'el-GR'; u.rate = 0.85;
-  // Always cancel first: it also clears a queue that got stuck, and without it some tablets stay silent.
+  u.onerror = e => {
+    // these two only mean that a newer phrase replaced this one
+    if (e.error === 'interrupted' || e.error === 'canceled') return;
+    notify(`Не получилось произнести фразу (${e.error}). Загляни в «Проверку звука» на главной странице.`);
+  };
+  // cancel, then speak: the order the game has always used; cancelling also clears a queue that got stuck
   speechSynthesis.cancel();
-  // after a spell in the background the voice can be left paused; touch it only then
-  if (speechSynthesis.paused) speechSynthesis.resume();
   speechSynthesis.speak(u);
 }
 function watchVoices() {

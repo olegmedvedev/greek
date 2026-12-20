@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1b22">
+<title>Проверка звука · Греческий с детективом Котом</title>
+<link rel="icon" href="../shared/icon-192.png">
+<link rel="stylesheet" href="../shared/style.css">
+<style>
+#app { overflow-y: auto; }
+.check { display: flex; flex-direction: column; gap: 12px; padding: 16px 14px 24px; }
+.check h1 { margin: 0; font-size: 24px; font-weight: 900; text-align: center; }
+.check p { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.35; }
+.box { padding: 10px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; font-size: 14px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.box b { font-weight: 900; }
+.good { color: #1c7c2c; font-weight: 900; }
+.bad { color: var(--red); font-weight: 900; }
+.tests { display: grid; gap: 9px; }
+.tests button { padding: 11px 12px; background: var(--yellow); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); font-size: 16px; font-weight: 900; text-align: left; }
+.tests button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+#log { white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 13px; min-height: 5em; }
+</style>
+</head>
+<body>
+<div id="app">
+  <main class="check">
+    <h1>Проверка звука</h1>
+    <p>Эта страница показывает, что умеет устройство. Нажимай кнопки по очереди и слушай. Если что-то не работает, пришли снимок этой страницы.</p>
+    <div class="box" id="facts"></div>
+    <div class="tests">
+      <button data-test="beep">1. Сигнал кнопки (без голоса)</button>
+      <button data-test="game">2. Фраза, как в игре</button>
+      <button data-test="plain">3. Фраза без сброса очереди</button>
+      <button data-test="later">4. Фраза с короткой паузой после сброса</button>
+      <button data-test="voice">5. Фраза выбранным греческим голосом</button>
+      <button data-test="any">6. Русская фраза голосом по умолчанию</button>
+    </div>
+    <div class="box" id="log">Здесь появится, что произошло.</div>
+    <p><a class="link" href="../">← На главную</a></p>
+  </main>
+</div>
+<script type="module">
+// A diagnostic page: sound cannot be checked from the outside, only on the device that is silent.
+import { VERSION } from '../shared/lessons.js';
+
+const PHRASE = 'Γεια σου! Τι κάνεις;';
+const synth = window.speechSynthesis;
+const facts = document.getElementById('facts'), log = document.getElementById('log');
+const started = performance.now();
+const stamp = () => ((performance.now() - started) / 1000).toFixed(1) + ' с';
+const write = line => { log.textContent = (log.textContent.startsWith('Здесь') ? '' : log.textContent + '\n') + stamp() + '  ' + line; };
+const greek = () => synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('el'));
+const mark = (ok, yes, no) => `<span class="${ok ? 'good' : 'bad'}">${ok ? yes : no}</span>`;
+
+function showFacts() {
+  if (!synth) { facts.innerHTML = `<b>Голос:</b> ${mark(false, '', 'браузер совсем не умеет говорить')}`; return; }
+  const all = synth.getVoices(), el = greek();
+  facts.innerHTML = [
+    `<b>Версия игры:</b> ${VERSION.startsWith('__') ? 'локальная' : VERSION}`,
+    `<b>Голосов на устройстве:</b> ${all.length}`,
+    `<b>Греческий голос:</b> ${mark(el.length > 0, el.map(v => `${v.name} (${v.lang})`).join(', '), 'не найден: игра не будет читать фразы')}`,
+    `<b>Состояние:</b> говорит: ${synth.speaking}, в очереди: ${synth.pending}, на паузе: ${synth.paused}`,
+    `<b>Звук в игре:</b> ${localStorage.getItem('greek-muted') === '1' ? mark(false, '', 'выключен кнопкой в уроке') : mark(true, 'включён', '')}`,
+    `<b>Все голоса:</b> ${all.map(v => v.lang).join(', ') || 'список пуст'}`,
+    `<b>Устройство:</b> ${navigator.userAgent}`,
+  ].join('<br>');
+}
+
+function phrase(name, text, setup) {
+  const u = new SpeechSynthesisUtterance(text);
+  setup(u);
+  u.onstart = () => { write(`${name}: голос начал говорить`); showFacts(); };
+  u.onend = () => { write(`${name}: договорил`); showFacts(); };
+  u.onerror = e => { write(`${name}: ОШИБКА «${e.error}»`); showFacts(); };
+  return u;
+}
+const greekPhrase = name => phrase(name, PHRASE, u => { u.lang = 'el-GR'; u.rate = 0.85; });
+
+const tests = {
+  beep() {
+    const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = 660; g.gain.value = 0.15;
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.25);
+    write(`сигнал: отправлен, звуковая система «${ac.state}»`);
+  },
+  game() { synth.cancel(); synth.speak(greekPhrase('как в игре')); },
+  plain() { synth.speak(greekPhrase('без сброса')); },
+  later() { synth.cancel(); setTimeout(() => synth.speak(greekPhrase('с паузой')), 300); },
+  voice() {
+    const v = greek()[0];
+    if (!v) { write('выбранным голосом: греческого голоса нет'); return; }
+    synth.speak(phrase('выбранным голосом', PHRASE, u => { u.voice = v; u.lang = v.lang; u.rate = 0.85; }));
+  },
+  any() { synth.speak(phrase('по-русски', 'Привет! Это проверка.', u => { u.lang = 'ru-RU'; })); },
+};
+
+document.addEventListener('click', e => {
+  const name = e.target.closest('[data-test]')?.dataset.test;
+  if (!name) return;
+  write(`нажата кнопка: ${e.target.textContent}`);
+  if (name !== 'beep' && !synth) { write('голос: браузер не умеет говорить'); return; }
+  tests[name]();
+  setTimeout(showFacts, 400);
+});
+synth?.addEventListener('voiceschanged', showFacts);
+showFacts();
+</script>
+</body>
+</html>

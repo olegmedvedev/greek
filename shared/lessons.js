@@ -1,4 +1,7 @@
 // The lesson list, shared by the home page and by the "next case" button at the end of a lesson.
+/** Replaced with the date and commit when the site is published; unchanged on a local copy. */
+export const VERSION = '__VERSION__';
+
 /** Sections of the home page: consecutive lessons that belong together. */
 export const PARTS = [
   { title: 'Вопросы и глаголы', from: 1, to: 4 },

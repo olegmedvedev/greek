@@ -1,12 +1,12 @@
 // Offline support. Network first, so players always get the newest lessons when online;
 // the cache is only the fallback for when there is no connection.
-const CACHE = 'greek-v4';
+const CACHE = 'greek-v5';
 // Everything is fetched on install, so a lesson works offline even if it was never opened.
 // A new lesson means raising this number (and the cache name above, so the list is fetched again).
 const LESSONS = 19;
 const numbers = Array.from({ length: LESSONS }, (_, k) => k + 1);
 const FILES = [
-  './', 'manifest.webmanifest', 'mix/',
+  './', 'manifest.webmanifest', 'mix/', 'sound/',
   'shared/style.css', 'shared/art.js', 'shared/lesson.js', 'shared/lessons.js', 'shared/store.js', 'shared/offline.js',
   'shared/icon-192.png', 'shared/icon-512.png',
   ...numbers.map(n => n + '/'), ...numbers.map(n => n + '/data.js'),
@@ -17,8 +17,18 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
+/**
+ * The site is served with a 10-minute cache lifetime, so a plain fetch can hand back a file that was replaced
+ * minutes ago. "no-cache" makes the browser check with the server first; unchanged files still cost almost nothing.
+ * A page request cannot be re-issued with options, so it is rebuilt from its address; "manual" passes a redirect
+ * ("/greek/1" to "/greek/1/") back to the browser, which is the only form it accepts for a page.
+ */
+const checked = req => req.mode === 'navigate'
+  ? new Request(req.url, { cache: 'no-cache', redirect: 'manual', credentials: 'same-origin' })
+  : new Request(req, { cache: 'no-cache' });
+
 async function fresh(e) {
-  const res = await fetch(e.request);
+  const res = await fetch(checked(e.request));
   if (res.ok) {
     const copy = res.clone();
     e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
