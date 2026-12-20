@@ -192,7 +192,7 @@ export function runLesson(L) {
       stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small><span class="tap">нажми ещё раз — и дальше</span>${listen(c.ex)}</div>`;
       action = next;
     } else {
-      stage = `<button class="flip front" data-act="flip"><b>${c.gr}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
+      stage = `<button class="flip front" data-act="flip"><b>${c.gr.replace(/ (?:<i>)?·(?:<\/i>)? /g, '<br>')}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
       action = '<p class="task">Угадай и нажми на карточку!</p>';
     }
     app.innerHTML = `<section class="screen learn">
@@ -232,7 +232,7 @@ export function runLesson(L) {
     const q = r.q.replace('___', T.done ? `<b class="fill">${r.ok.replace(/^-/, '')}</b>` : '<b class="gap">?</b>');
     const panel = T.done
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
-      : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || (t.again ? '<b>Повторение.</b> Этот вопрос уже был — вспомни! ' : '') + L.task}</p>
+      : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || (t.again ? '<b>Повторение.</b> Этот вопрос уже был — вспомни! ' : '') + (r.task ?? L.task)}</p>
          <div class="opts ${T.order.some(o => o.length > 8 || o.includes(' ')) ? 'long' : ''} ${Date.now() < pauseUntil ? 'wait' : ''}">${T.order.map(o => `<button class="opt" data-pick="${esc(o)}" ${T.tried.includes(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>
          ${T.helped ? '' : '<button class="help" data-act="help">Не понимаю фразу</button>'}`;
     const caption = t.again ? 'Повторение. Этот вопрос уже был — вспомни!' : r.scene.caption;
