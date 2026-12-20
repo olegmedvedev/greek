@@ -99,7 +99,6 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .flip.back em { margin-top: 10px; font-style: normal; font-size: 19px; }
 .flip.back small { font-size: 15px; font-weight: 500; }
 .flip .tap { margin-top: 8px; font-size: 13px; font-weight: 500; opacity: .6; }
-body.voice .flip em::after { content: " 🔊"; font-size: .7em; }
 .actions { flex: none; min-height: 70px; display: flex; align-items: center; justify-content: center; }
 .lead { margin: 0; text-align: center; font-size: 16px; }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -110,7 +109,23 @@ body.voice .flip em::after { content: " 🔊"; font-size: .7em; }
 .card span { font-size: 15px; }
 .card em { margin-top: 4px; font-style: normal; font-size: 16px; }
 .card small { font-size: 14.5px; font-weight: 500; opacity: .8; }
-body.voice .card em::after, body.voice .bubble[data-say]::before { content: " 🔊"; font-size: .7em; }
+/* The listen button: big enough for a finger, sitting on the corner of what it reads out.
+   Hidden when the device has no Greek voice, because then it would do nothing. */
+.say { position: absolute; top: -18px; right: -10px; z-index: 2; width: 48px; height: 48px; display: none; place-items: center; padding: 0;
+  background: var(--yellow); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 4px 0 var(--ink); }
+body.voice .say { display: grid; }
+.say svg { width: 26px; }
+.say:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+body.voice .bubble[data-say] { padding-right: 42px; }
+.frame .say { top: -14px; right: -8px; width: 38px; height: 38px; border-width: 2.5px; box-shadow: 0 3px 0 var(--ink); }
+.frame .say svg { width: 20px; }
+body.voice .frame .bubble[data-say] { padding-right: 34px; }
+.flip { position: relative; }
+.flip .say { top: auto; bottom: 10px; right: 10px; width: 54px; height: 54px; }
+.flip .say svg { width: 30px; }
+.spk { display: none; width: 16px; margin-left: 5px; vertical-align: -2px; }
+body.voice .spk { display: inline-block; }
+.spk svg { display: block; }
 .novoice { margin: 0; text-align: center; font-size: 14px; font-weight: 500; opacity: .75; }
 body.voice .novoice { display: none; }
 
@@ -123,6 +138,8 @@ dialog.rules h2 { font-size: 22px; }
 
 .play { overflow-y: auto; }
 .top-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--ink); }
+.ico svg { width: 24px; }
+.ico[aria-pressed="true"] { background: #fff; }
 .ico { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--yellow); color: var(--ink); border: 0; border-radius: 50%; font-size: 17px; font-weight: 900; text-decoration: none; }
 .bar { flex: 1; height: 12px; background: #3a3a44; border-radius: 6px; overflow: hidden; }
 .steps { flex: none; color: #fff; font-size: 14px; white-space: nowrap; }

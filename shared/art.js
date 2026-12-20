@@ -185,6 +185,12 @@ const cloud = `<svg viewBox="0 0 120 60" xmlns="http://www.w3.org/2000/svg"><pat
 const at = seconds => `style="animation-delay:-${((performance.now() / 1000) % (seconds * 2)).toFixed(2)}s"`;
 export const scenery = bg => `<div class="cloud" ${at(16)}>${cloud}</div><div class="cloud far" ${at(23)}>${cloud}</div><div class="backdrop">${backdrops[bg]}</div>`;
 
+/** Speaker icon for the listen button and the sound switch; crossed out when the sound is off. */
+export const speaker = (on = true) => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M3.5 9.5h3.5l5-4.5v14l-5-4.5H3.5z" fill="${INK}"/>
+  ${on ? '<path d="M15.5 9q2.2 3 0 6M18.3 6.6q4.2 5.4 0 10.8" fill="none"/>' : '<path d="M15.5 9l5.5 6M21 9l-5.5 6" fill="none" stroke="#e8392b" stroke-width="2.8"/>'}
+</g></svg>`;
+
 /** Greek flag: nine stripes and a white cross in the corner. */
 export const flag = `<svg viewBox="0 0 27 18" xmlns="http://www.w3.org/2000/svg"><rect width="27" height="18" fill="#fff"/><path d="M0 1h27M0 5h27M0 9h27M0 13h27M0 17h27" stroke="#0d5eaf" stroke-width="2"/><rect width="10" height="10" fill="#0d5eaf"/><path d="M5 0v10M0 5h10" stroke="#fff" stroke-width="2"/></svg>`;
 
