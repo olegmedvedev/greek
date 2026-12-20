@@ -44,6 +44,21 @@
 // A diagnostic page: sound cannot be checked from the outside, only on the device that is silent.
 import { VERSION } from '../shared/lessons.js';
 
+// what the browser's error codes mean for the person holding the device
+const MEANING = {
+  'not-allowed': 'браузер запретил говорить: звук для этого сайта или приложения выключен в настройках',
+  'synthesis-unavailable': 'на устройстве нет синтезатора речи или он выключен',
+  'synthesis-failed': 'синтезатор речи есть, но не смог произнести: обычно он не обновлён или не скачаны голоса',
+  'language-unavailable': 'для этого языка на устройстве нет голоса',
+  'voice-unavailable': 'выбранный голос недоступен: не скачан или удалён',
+  'audio-busy': 'звук занят другим приложением',
+  'audio-hardware': 'устройство не нашло, куда выводить звук',
+  'network': 'этот голос работает только через интернет, а связи нет',
+  'interrupted': 'фразу перебила следующая, это не поломка',
+  'canceled': 'фразу отменили до начала, это не поломка',
+  'text-too-long': 'слишком длинная фраза (ошибка игры)',
+  'invalid-argument': 'неверные настройки фразы (ошибка игры)',
+};
 const PHRASE = 'Γεια σου! Τι κάνεις;';
 const synth = window.speechSynthesis;
 const facts = document.getElementById('facts'), log = document.getElementById('log');
@@ -72,7 +87,7 @@ function phrase(name, text, setup) {
   setup(u);
   u.onstart = () => { write(`${name}: голос начал говорить`); showFacts(); };
   u.onend = () => { write(`${name}: договорил`); showFacts(); };
-  u.onerror = e => { write(`${name}: ОШИБКА «${e.error}»`); showFacts(); };
+  u.onerror = e => { write(`${name}: ОШИБКА «${e.error}»\n      → ${MEANING[e.error] ?? 'неизвестная ошибка, пришли этот код'}`); showFacts(); };
   return u;
 }
 const greekPhrase = name => phrase(name, PHRASE, u => { u.lang = 'el-GR'; u.rate = 0.85; });
