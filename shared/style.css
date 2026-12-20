@@ -153,7 +153,10 @@ dialog.rules h2 { font-size: 22px; }
 .bubble[data-say] { cursor: pointer; }
 .bubble.left { align-self: flex-start; }
 .bubble.right { align-self: flex-end; margin-left: 22%; }
-.bubble::after { content: ""; position: absolute; bottom: -13px; width: 18px; height: 18px; background: #fff; border: solid var(--ink); border-width: 0 4px 4px 0; transform: rotate(45deg) skew(12deg, 12deg); }
+/* The tail is a rotated square whose upper half lies inside the bubble. It must sit under the text,
+   or it paints over the tails of letters in the last line; isolation keeps that layering inside the bubble. */
+.bubble { isolation: isolate; }
+.bubble::after { content: ""; position: absolute; z-index: -1; bottom: -13px; width: 18px; height: 18px; background: #fff; border: solid var(--ink); border-width: 0 4px 4px 0; transform: rotate(45deg) skew(12deg, 12deg); }
 .bubble.left::after { left: 26px; }
 .bubble.right::after { right: 30px; }
 .fresh .bubble { animation: pop .3s backwards; }
