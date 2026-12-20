@@ -5,7 +5,8 @@ html, body { margin: 0; height: 100%; background: var(--ink); color: var(--ink);
 button { font: inherit; color: inherit; cursor: pointer; }
 
 /* comic panel frame */
-#app { max-width: 540px; height: 100dvh; margin: 0 auto; border: 6px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--cream); }
+/* Pinned to all four edges: no strip of page background can show under it, whatever the browser's bars do. */
+#app { position: fixed; inset: 0; max-width: 540px; margin: 0 auto; border: 6px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--cream); }
 .screen { height: 100%; display: flex; flex-direction: column; }
 
 /* the outline is drawn behind the letters; any thicker and Cyrillic letters glue together */
@@ -40,7 +41,7 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 
 /* the main button stays in view even when the screen above it has to scroll */
 .title > .btn { position: sticky; bottom: 6px; z-index: 2; flex: none; }
-.title { --sun: 150px; padding: 22px 18px 26px; gap: 14px; justify-content: space-between; overflow-y: auto; }
+.title { --sun: 150px; padding: 22px 18px max(26px, env(safe-area-inset-bottom)); gap: 14px; justify-content: space-between; overflow-y: auto; }
 .hero { flex: 1 0 110px; min-height: 0; display: flex; justify-content: center; align-items: flex-end; }
 .hero svg { height: 100%; max-height: 260px; }
 .hero.duo svg { max-width: 45%; }
@@ -79,7 +80,7 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .path span { font-weight: 500; }
 
 /* meeting the rule: one flip card per screen, the button always in the same place at the bottom */
-.learn { padding: 12px 14px 16px; gap: 10px; background: var(--cream) radial-gradient(rgba(0,0,0,.08) 2.4px, transparent 3px) 0 0 / 18px 18px; }
+.learn { padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); gap: 10px; background: var(--cream) radial-gradient(rgba(0,0,0,.08) 2.4px, transparent 3px) 0 0 / 18px 18px; }
 .learn-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .dots { display: flex; justify-content: center; gap: 5px; }
 .dots i { width: 11px; height: 11px; background: #d9d9de; border: 2px solid var(--ink); border-radius: 50%; }
@@ -136,8 +137,9 @@ dialog.rules::backdrop { background: rgba(0, 0, 0, .65); }
 dialog.rules form { position: sticky; bottom: -16px; z-index: 1; display: flex; justify-content: center; padding: 14px 0 16px; background: linear-gradient(transparent, var(--cream) 35%); }
 dialog.rules h2 { font-size: 22px; }
 
-.play { overflow-y: auto; }
-.top-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--ink); }
+/* Only the middle of a lesson screen may scroll: the top bar and the answers always stay in view. */
+.play { overflow: hidden; }
+.top-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: max(7px, env(safe-area-inset-top)) 10px 7px; background: var(--ink); }
 .ico svg { width: 24px; }
 .ico[aria-pressed="true"] { background: #fff; }
 .ico { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: var(--yellow); color: var(--ink); border: 0; border-radius: 50%; font-size: 17px; font-weight: 900; text-decoration: none; }
@@ -145,8 +147,9 @@ dialog.rules h2 { font-size: 22px; }
 .steps { flex: none; color: #fff; font-size: 14px; white-space: nowrap; }
 .bar i { display: block; height: 100%; background: var(--yellow); border-radius: 6px; transition: width .3s; }
 
-/* never shrinks below its content: on a short screen the page scrolls instead of the cast covering the buttons */
-.scene { flex: 1 0 auto; display: flex; flex-direction: column; padding: 10px 12px 0; border-bottom: 5px solid var(--ink); }
+/* Takes the room left between the top bar and the answers, whatever that is; the cast is sized from it
+   (cqh units below). If even that is not enough, the scene scrolls inside itself. */
+.scene { flex: 1 1 0; min-height: 0; container-type: size; overflow: hidden auto; display: flex; flex-direction: column; padding: 10px 12px 0; border-bottom: 5px solid var(--ink); }
 .caption { align-self: flex-start; max-width: 58%; background: var(--cream); border: 3px solid var(--ink); padding: 5px 10px; font-size: 14.5px; transform: rotate(-1.5deg); box-shadow: 3px 3px 0 var(--ink); }
 .talk { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: 12px 0 16px; }
 .bubble { position: relative; max-width: 86%; background: #fff; border: 4px solid var(--ink); border-radius: 20px; padding: 9px 15px; font-size: clamp(19px, 5.4vw, 24px); font-weight: 800; line-height: 1.25; }
@@ -164,8 +167,9 @@ dialog.rules h2 { font-size: 22px; }
 .gap { display: inline-block; min-width: 2.6em; text-align: center; background: var(--yellow); border: 3px dashed var(--ink); border-radius: 9px; }
 .fill { color: var(--red); }
 .cast { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px 2px; }
-/* sized by screen height too, so the cast grows on tall phones and shrinks on short ones */
-.char { position: relative; width: min(38%, 19vh); }
+/* sized from the height of the scene, so the cast shrinks when the answers below need more room;
+   the first width is for browsers without container units */
+.char { position: relative; width: min(38%, 19vh); width: min(38%, 36cqh); }
 .char svg { display: block; width: 100%; }
 .ok .char svg { animation: hop .55s; }
 .ok .char:last-child svg { animation-delay: .12s; }
@@ -174,7 +178,7 @@ dialog.rules h2 { font-size: 22px; }
 .burst { position: absolute !important; top: 0; right: 0; width: 38%; max-width: 180px; animation: pop .35s; pointer-events: none; }
 .burst svg { display: block; transform: rotate(7deg); }
 
-.panel { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 172px; padding: 12px 12px 18px; }
+.panel { flex: none; max-height: 64%; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-height: 172px; padding: 12px 12px max(18px, env(safe-area-inset-bottom)); }
 .task, .ru { margin: 0; text-align: center; font-size: 16px; line-height: 1.35; }
 .task.hint { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 7px 10px; font-weight: 500; animation: shake .3s; }
 .task b { color: var(--red); font-weight: 900; }
@@ -197,7 +201,7 @@ dialog.rules h2 { font-size: 22px; }
 .chip:disabled { visibility: hidden; }
 .chip.next { background: var(--yellow); animation: breathe .8s ease-in-out infinite; }
 
-.warm { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; padding: 14px 12px; border-bottom: 5px solid var(--ink);
+.warm { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 14px 12px; border-bottom: 5px solid var(--ink);
   background: #bfe6f5 radial-gradient(rgba(0,0,0,.09) 2.4px, transparent 3px) 0 0 / 18px 18px; }
 .warm .caption { max-width: none; }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: auto 0; }
@@ -216,7 +220,7 @@ dialog.rules h2 { font-size: 22px; }
   .cheer .btn { padding: 10px 28px; }
 /* two small lines instead of nothing: the caption says where the story is; narrow enough to leave the corner for the burst */
   .scene .caption { max-width: 60%; padding: 2px 8px; font-size: 12px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; box-shadow: 2px 2px 0 var(--ink); }
-  .char { width: min(34%, 16vh); }
+  .char { width: min(34%, 16vh); width: min(34%, 36cqh); }
   .bubble { padding: 6px 12px; font-size: 18px; }
   .talk { gap: 12px; padding: 8px 0 14px; }
   .panel { min-height: 0; gap: 8px; padding: 9px 10px 12px; }
@@ -247,7 +251,9 @@ dialog.rules h2 { font-size: 22px; }
   .scene .caption { max-width: 60%; padding: 1px 8px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 2px 0 var(--ink); }
   /* no room for clouds here: a bubble's tail would land on one */
   .scene > .cloud { display: none; }
-  .char { width: min(30%, 30vh); }
+  .char { width: min(30%, 30vh); width: min(30%, 48cqh); }
+  /* the burst moves down between the cast: up here it would cover the listen button */
+  .scene .burst { top: auto; right: auto; bottom: 0; left: 36%; width: 28%; }
   /* the opening comic becomes one row of three panels */
   .story { gap: 6px; padding: 8px 12px 10px; }
   .story .kicker { display: none; }

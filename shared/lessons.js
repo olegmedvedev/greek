@@ -1,4 +1,12 @@
 // The lesson list, shared by the home page and by the "next case" button at the end of a lesson.
+/** Sections of the home page: consecutive lessons that belong together. */
+export const PARTS = [
+  { title: 'Вопросы и глаголы', from: 1, to: 4 },
+  { title: 'Вчера, сегодня, завтра', from: 5, to: 7 },
+  { title: 'Маленькие слова', from: 8, to: 14 },
+  { title: 'Полезные слова', from: 15, to: 19 },
+];
+
 export const LESSONS = [
   { n: 1, title: 'Дело о пропавшем халлуми', topic: 'Вопросительные слова', gr: 'Τι; Πού; Πότε;', who: 'yiayia', bg: '#8fd3f4' },
   { n: 2, title: 'Праздник халлуми', topic: 'Окончания глаголов', gr: 'παίζω, παίζεις…', who: 'turtle', bg: '#8fbf5a' },
