@@ -36,12 +36,13 @@ const yiayia = happy => svg(`${shadow}
 export const art = {
   cat: svg(`${shadow}
     ${cord('M84 122q32 2 24-34', '#f5921e', 7)}
-    <path d="M100 96l9 3M103 108l9-1" stroke="#c96a10" stroke-width="3"/>
+    <path d="M107.5 97h3.5M107 108h3.5" stroke="#c96a10" stroke-width="3"/>
     <ellipse cx="46" cy="132" rx="10" ry="5" fill="#f5921e"/><ellipse cx="74" cy="132" rx="10" ry="5" fill="#f5921e"/>
     <path d="M35 131q-4-36 25-37q29 1 25 37z" fill="#dcbb7e"/>
     ${flat('M68 95q20 5 17 36H72q4-20-4-36z', '#c19c5c')}
     <path d="M48 96l12 15 12-15" fill="none" stroke-width="3.5"/>
     <path d="M37 118h46" stroke-width="5"/><rect x="55" y="113.5" width="10" height="9" rx="2" fill="#ffd23a" stroke-width="2.5"/>
+    <g transform="translate(0 5)">
     <path d="M30 49l-5-31 27 14zM90 49l5-31-27 14z" fill="#f5921e"/>
     ${flat('M32 41l-3-16 14 8zM88 41l3-16-14 8z', '#ffb9a8')}
     <ellipse cx="60" cy="61" rx="33" ry="29" fill="#f5921e"/>
@@ -56,10 +57,14 @@ export const art = {
     <path d="M56 68h8l-4 5z" fill="#ff8a8a" stroke-width="2.5"/>
     <path d="M60 73q-6 7-12 2M60 73q6 7 12 2" fill="none" stroke-width="3"/>
     <path d="M38 70l-15-3M38 75l-15 3M82 70l15-3M82 75l15 3" stroke-width="2"/>
-    <path d="M25 117l-10 15" stroke-width="7"/>
-    <circle cx="31" cy="103" r="13" fill="#bfe6f5"/>
-    <path d="M24 99q4-6 10-5" fill="none" stroke="#fff" stroke-width="3"/>
-    <circle cx="38" cy="114" r="6" fill="#f5921e" stroke-width="3"/>`),
+    </g>
+    ${cord('M77 103q9 4 8 13', '#c19c5c', 6)}
+    <circle cx="85" cy="118" r="5.5" fill="#d97a12" stroke-width="3"/>
+    ${cord('M43 103q-9 4-9 13', '#dcbb7e', 6)}
+    <path d="M24.5 107l15 15.5" stroke-width="7"/>
+    <circle cx="34" cy="117" r="6" fill="#f5921e" stroke-width="3"/>
+    <circle cx="16" cy="98" r="13" fill="#bfe6f5" fill-opacity=".75"/>
+    <path d="M9 94q4-6 10-5" fill="none" stroke="#fff" stroke-width="3"/>`),
 
   yiayia: yiayia(false),
   yiayiaHappy: yiayia(true),
@@ -67,12 +72,12 @@ export const art = {
   turtle: svg(`${shadow}
     <rect x="40" y="108" width="16" height="23" rx="7" fill="#7db04e"/><rect x="82" y="108" width="16" height="23" rx="7" fill="#6a9a40"/>
     <path d="M44 127v4M50 127v4M86 127v4M92 127v4" stroke-width="2"/>
-    ${cord('M108 111l10 5', '#8fbf5a', 3)}
+    ${cord('M108 111l6 4', '#8fbf5a', 3)}
     <path d="M44 106q-10 5-20-1q-13-8-9-23q4-12 18-10q12 2 14 15z" fill="#8fbf5a"/>
     ${flat('M40 76q6 4 7 11l-3 19q-6 3-12 2q10-12 8-32z', '#74a548')}
     <path d="M34 115q-2-53 38-53t40 53z" fill="#3f8f4a"/>
     ${flat('M88 67q25 11 24 48H98q1-32-10-48z', '#2f7239')}
-    <path d="M56 104l6-18h16l6 18M62 86l8-17 8 17M44 104l12 0M84 104l14 0M46 90l10 4M94 90l-10 4" fill="none" stroke="#2f7239" stroke-width="3"/>
+    <path d="M60 82l12-8 12 8v12l-12 8-12-8zM72 74V63M84 82l13-7M84 94l16 6M60 82l-8-3M60 94l-14 7M72 102v5" fill="none" stroke="#2f7239" stroke-width="3"/>
     <path d="M46 82q6-11 16-15" fill="none" stroke="#86d291" stroke-width="4"/>
     <rect x="30" y="107" width="86" height="10" rx="5" fill="#e0b85a"/>
     <circle cx="27" cy="86" r="6" fill="#fff" stroke-width="2.5"/>${dot(25.5, 87, 2.8, INK)}${dot(26.5, 85.6, 1, '#fff')}
@@ -86,7 +91,7 @@ export const art = {
     ${flat('M78 83q13 8 12 20q-1 12-13 20q9-20 1-40z', '#7d4f2b')}
     <ellipse cx="60" cy="110" rx="14" ry="13" fill="#e9dcbb" stroke="none"/>
     ${cord('M46 38q-34-22-34 12q0 24 22 14', '#f3e8cb', 8)}${cord('M74 38q34-22 34 12q0 24-22 14', '#e2d3ad', 8)}
-    <path d="M22 30l6 7M13 45l9 1M16 60l8-4M98 30l-6 7M107 45l-9 1M104 60l-8-4" stroke="#b9a273" stroke-width="2.5"/>
+    <path d="M19.7 27.6l1.6 4.8M11 37.9l4.8 1.4M9.5 50h5M18.9 63.4l-2.8 4.2M100.3 27.6l-1.6 4.8M109 37.9l-4.8 1.4M110.5 50h-5M101.1 63.4l2.8 4.2" stroke="#b9a273" stroke-width="2.5"/>
     <path d="M41 46l-13 3 11 7zM79 46l13 3-11 7z" fill="#b5794a" stroke-width="3"/>
     <path d="M40 34h40l-7 44q-13 10-26 0z" fill="#b5794a"/>
     ${flat('M69 35h10l-7 43q-4 3-8 4q7-24 5-47z', '#99623a')}
