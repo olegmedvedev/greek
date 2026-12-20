@@ -1,13 +1,13 @@
 // Offline support. Network first, so players always get the newest lessons when online;
 // the cache is only the fallback for when there is no connection.
-const CACHE = 'greek-v5';
+const CACHE = 'greek-v6';
 // Everything is fetched on install, so a lesson works offline even if it was never opened.
 // A new lesson means raising this number (and the cache name above, so the list is fetched again).
 const LESSONS = 19;
 const numbers = Array.from({ length: LESSONS }, (_, k) => k + 1);
 const FILES = [
   './', 'manifest.webmanifest', 'mix/', 'sound/',
-  'shared/style.css', 'shared/art.js', 'shared/lesson.js', 'shared/lessons.js', 'shared/store.js', 'shared/offline.js',
+  'shared/style.css', 'shared/art.js', 'shared/lesson.js', 'shared/lessons.js', 'shared/store.js', 'shared/offline.js', 'shared/voice.js',
   'shared/icon-192.png', 'shared/icon-512.png',
   ...numbers.map(n => n + '/'), ...numbers.map(n => n + '/data.js'),
 ];
@@ -29,7 +29,8 @@ const checked = req => req.mode === 'navigate'
 
 async function fresh(e) {
   const res = await fetch(checked(e.request));
-  if (res.ok) {
+  // 200 only: a media element may ask for a byte range, and a partial (206) answer cannot be stored
+  if (res.status === 200) {
     const copy = res.clone();
     e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
   }

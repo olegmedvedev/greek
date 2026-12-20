@@ -7,6 +7,7 @@ import { art, burst, scenery, speaker } from './art.js';
 import { LESSONS } from './lessons.js';
 import './offline.js';
 import { clearRun, current, esc, loadRun, saveRun, saveStars, stars } from './store.js';
+import { filled, spoken, voiceUrl } from './voice.js';
 
 const MUTE_KEY = 'greek-muted';
 let muted = localStorage.getItem(MUTE_KEY) === '1';
@@ -54,9 +55,27 @@ function notify(text) {
   setTimeout(() => el.remove(), 6000);
 }
 
-const greekVoice = () => window.speechSynthesis?.getVoices().some(v => v.lang.startsWith('el'));
+// ---- phrases: a recording first, the device's own Greek voice as the fallback
+let playing;
+/** Says a Greek phrase. Must be called from a tap, or browsers refuse to make a sound. */
 function say(text) {
-  if (muted || !greekVoice()) return; // a non-Greek voice would mangle the words, silence is better
+  if (muted) return;
+  playing?.pause();
+  window.speechSynthesis?.cancel();
+  const audio = playing = new Audio(voiceUrl(text));
+  audio.play().catch(err => {
+    // a newer phrase interrupted this one before it started
+    if (err.name === 'AbortError') return;
+    // No recording for this phrase, it is not saved for offline use yet, or the device cannot play it:
+    // let the device's own voice try.
+    if (err.name === 'NotSupportedError' || err.name === 'NotAllowedError') return speak(text);
+    throw err;
+  });
+}
+const greekVoice = () => window.speechSynthesis?.getVoices().some(v => v.lang.startsWith('el'));
+function speak(text) {
+  // a non-Greek voice would mangle the words, so without one the player is told instead
+  if (!greekVoice()) return notify('Эту фразу сейчас не удалось проиграть. Проверь интернет и нажми ещё раз.');
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'el-GR'; u.rate = 0.85;
   u.onerror = e => {
@@ -64,21 +83,26 @@ function say(text) {
     if (e.error === 'interrupted' || e.error === 'canceled') return;
     notify(`Не получилось произнести фразу (${e.error}). Загляни в «Проверку звука» на главной странице.`);
   };
-  // cancel, then speak: the order the game has always used; cancelling also clears a queue that got stuck
+  // cancel, then speak: cancelling also clears a queue that got stuck
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
-function watchVoices() {
-  const mark = () => document.body.classList.toggle('voice', !!greekVoice());
-  mark();
-  window.speechSynthesis?.addEventListener('voiceschanged', mark);
+/**
+ * Fetches a lesson's recordings ahead of time: they then play at once, and the service worker keeps them,
+ * so a lesson that was opened online can be heard offline.
+ */
+function warm(texts) {
+  for (const text of texts) {
+    fetch(voiceUrl(text)).catch(err => {
+      // offline: nothing to fetch now, the phrase is fetched when it is first played
+      if (err.name !== 'TypeError') throw err;
+    });
+  }
 }
 
-// options for a verb ending are written "-ω"; inside the sentence the hyphen goes away
-/** Finger-sized listen button; shown only when the device has a Greek voice. */
+/** Finger-sized listen button. */
 const listen = text => `<button class="say" data-say="${esc(text)}" aria-label="Послушать">${speaker()}</button>`;
 
-const filled = r => r.q.replace('___', r.ok.replace(/^-/, ''));
 const ruLine = r => r.ru.split('\n')[0].replace(/^— /, '');
 // word chips are shown without the punctuation that would give the order away
 const bare = w => w.replace(/[.,;!…]+$/, '');
@@ -196,7 +220,7 @@ export function runLesson(L) {
     const next = '<button class="btn" data-act="slide">Дальше →</button>';
     let stage, action;
     if (k === 0) {
-      stage = talk(L.intro.text) + '<p class="novoice">На этом устройстве нет греческого голоса, поэтому фразы не озвучиваются.</p>';
+      stage = talk(L.intro.text);
       action = next;
     }
     else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
@@ -403,7 +427,7 @@ export function runLesson(L) {
     else if (d.act === 'mute') {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
-      if (muted) window.speechSynthesis?.cancel();
+      if (muted) { playing?.pause(); window.speechSynthesis?.cancel(); }
       T.mood = '';
       render();
     }
@@ -413,7 +437,7 @@ export function runLesson(L) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); }
   });
 
-  watchVoices();
+  warm(spoken(L));
   const saved = L.practice ? null : loadRun(L.id);
   if (saved?.sig === sig) { S = saved; startTask(); } else title();
 }
