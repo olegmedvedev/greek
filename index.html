@@ -180,7 +180,7 @@ function render(error) {
       <div class="host">${art.cat}<div class="bubble">Γεια σου!<small>${!choosing ? 'Выбирай дело, напарник!' : users().length ? 'Кто сегодня детектив?' : 'Как тебя зовут?'}</small></div></div>
     </header>
     <main class="cases">${choosing ? who(error) : home(me)}
-      <p class="ver">Версия: ${VERSION.startsWith('__') ? 'локальная' : VERSION} · <a href="sound/">Проверка звука</a></p></main>`;
+      <p class="ver">Версия: ${VERSION.startsWith('__') ? 'локальная' : VERSION} · <a href="sound/">Проверка звука</a><br>Греческие фразы читает голос «Joy» (Chara Kaltsou) из проекта Piper, лицензия CC BY-NC 4.0</p></main>`;
 }
 /** A player is chosen: go back to the lesson that asked for one, or show the list. */
 function enter() {

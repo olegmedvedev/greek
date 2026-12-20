@@ -26,9 +26,10 @@
 <div id="app">
   <main class="check">
     <h1>Проверка звука</h1>
-    <p>Эта страница показывает, что умеет устройство. Нажимай кнопки по очереди и слушай. Если что-то не работает, пришли снимок этой страницы.</p>
+    <p>Игра проигрывает записанные фразы и не зависит от голоса устройства: для неё важна только кнопка 0. Кнопки 2–6 проверяют запасной вариант, собственный голос устройства.</p>
     <div class="box" id="facts"></div>
     <div class="tests">
+      <button data-test="record">0. Записанная фраза (так говорит игра)</button>
       <button data-test="beep">1. Сигнал кнопки (без голоса)</button>
       <button data-test="game">2. Фраза, как в игре</button>
       <button data-test="plain">3. Фраза без сброса очереди</button>
@@ -43,6 +44,7 @@
 <script type="module">
 // A diagnostic page: sound cannot be checked from the outside, only on the device that is silent.
 import { VERSION } from '../shared/lessons.js';
+import { voiceUrl } from '../shared/voice.js';
 
 // what the browser's error codes mean for the person holding the device
 const MEANING = {
@@ -93,6 +95,12 @@ function phrase(name, text, setup) {
 const greekPhrase = name => phrase(name, PHRASE, u => { u.lang = 'el-GR'; u.rate = 0.85; });
 
 const tests = {
+  record() {
+    const audio = new Audio(voiceUrl('Πού ήταν το χαλλούμι;'));
+    audio.onplaying = () => write('запись: играет');
+    audio.onended = () => write('запись: доиграла');
+    audio.play().catch(err => write(`запись: ОШИБКА «${err.name}» ${err.message}`));
+  },
   beep() {
     const ac = new AudioContext(), o = ac.createOscillator(), g = ac.createGain();
     o.type = 'triangle'; o.frequency.value = 660; g.gain.value = 0.15;
@@ -115,7 +123,7 @@ document.addEventListener('click', e => {
   const name = e.target.closest('[data-test]')?.dataset.test;
   if (!name) return;
   write(`нажата кнопка: ${e.target.textContent}`);
-  if (name !== 'beep' && !synth) { write('голос: браузер не умеет говорить'); return; }
+  if (name !== 'beep' && name !== 'record' && !synth) { write('голос: браузер не умеет говорить'); return; }
   tests[name]();
   setTimeout(showFacts, 400);
 });
