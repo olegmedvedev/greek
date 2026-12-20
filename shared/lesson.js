@@ -50,10 +50,10 @@ function say(text) {
   if (muted || !greekVoice()) return; // a non-Greek voice would mangle the words, silence is better
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'el-GR'; u.rate = 0.85;
-  // after a spell in the background the voice can be left paused, and then nothing is spoken until resumed
-  speechSynthesis.resume();
-  // cancelling when nothing is being said makes some browsers drop the next phrase
-  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  // Always cancel first: it also clears a queue that got stuck, and without it some tablets stay silent.
+  speechSynthesis.cancel();
+  // after a spell in the background the voice can be left paused; touch it only then
+  if (speechSynthesis.paused) speechSynthesis.resume();
   speechSynthesis.speak(u);
 }
 function watchVoices() {
