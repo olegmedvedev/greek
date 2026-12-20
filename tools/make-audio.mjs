@@ -73,7 +73,8 @@ fs.writeFileSync(asPhonemes, JSON.stringify({ ...JSON.parse(fs.readFileSync(PIPE
 
 // The voice slurs "z" between vowels in about half of its takes, at random: "παίζω" comes out as "παίω".
 // A phrase with ζ is therefore recorded sentence by sentence from phonemes, with the z doubled, several times over,
-// and the take with the most hissing sounds in it is kept.
+// and the take with the most hissing sounds in it is kept. The soft γ of "εγώ" gets lost the same way; it is
+// doubled too, but it does not hiss, so there is nothing to choose its takes by.
 const TAKES = 5;
 /** How clearly the consonants came out: the number of bursts of hiss, then their total length. */
 function crispness(wav) {
@@ -92,11 +93,11 @@ function crispness(wav) {
 }
 
 const parts = todo.map(([file, text]) => ({ file, text, ...split(text) }));
-const plain = parts.filter(p => p.rest && !/ζ/i.test(p.rest)), slurred = parts.filter(p => /ζ/i.test(p.rest));
+const plain = parts.filter(p => p.rest && !/[ζγ]/i.test(p.rest)), slurred = parts.filter(p => /[ζγ]/i.test(p.rest));
 for (const [k, wav] of record(plain.map(p => forSpeech(p.rest))).files.entries()) plain[k].wavs = [wav];
 // the debug log is the only place the engine shows the phonemes it made of a text, one line per sentence
 const sentences = record(slurred.map(p => forSpeech(p.rest)), '--debug').log.split('Phonemizing text: ').slice(1)
-  .map(entry => [...entry.matchAll(/to ids: (.*)/g)].map(m => m[1].trim().replace(/z(?=[ˈˌ]?[aeiou])/g, 'zz')));
+  .map(entry => [...entry.matchAll(/to ids: (.*)/g)].map(m => m[1].trim().replace(/z(?=[ˈˌ]?[aeiou])/g, 'zz').replace(/(?<=[aeiou])ɣ(?=[ˈˌ]?[aou])/g, 'ɣɣ')));
 if (sentences.length !== slurred.length) throw new Error('could not read the phonemes from the piper log');
 const takes = sentences.map(list => list.map(sentence => Array(sentence.includes('z') ? TAKES : 1).fill(sentence)));
 const taken = record(takes.flat(2), '-c', asPhonemes).files;

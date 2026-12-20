@@ -285,10 +285,9 @@ export function runLesson(L) {
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
       : `<p class="task">Собери фразу: <b>«${ruLine(r)}»</b>${tip ? `<small>${tip}</small>` : ''}</p>
          <div class="chips ${T.mood === 'bad' ? 'bad' : ''}">${T.order.map(k => `<button class="chip ${k === nudge ? 'next' : ''}" data-word="${k}" ${T.placed.includes(k) ? 'disabled' : ''}>${bare(T.words[k])}</button>`).join('')}</div>`;
-    // the cast of the scene the story is in now; the phrase itself may come from an earlier talk
-    const here = L.scenes[t.si]?.bg ? L.scenes[t.si] : r.scene;
-    const caption = here === r.scene ? 'Кот записывает в блокнот. Помоги собрать фразу!' : `Кот листает блокнот: что он спрашивал у ${r.scene.name}?`;
-    return sceneHtml(here, caption, left, T.done && filled(r), here === r.scene ? r.a : '') + `<div class="panel">${panel}</div>`;
+    // The phrase may come from an earlier talk. The scene shown is that talk's, or the picture would not match the words.
+    const caption = L.scenes[t.si] === r.scene || L.practice ? 'Кот записывает в блокнот. Помоги собрать фразу!' : `Кот вспоминает разговор: ${r.scene.name}. Что он спрашивал?`;
+    return sceneHtml(r.scene, caption, left, T.done && filled(r), r.a) + `<div class="panel">${panel}</div>`;
   }
 
   function pairsHtml(t) {
@@ -351,10 +350,10 @@ export function runLesson(L) {
       <p class="note">${won ? L.end.text : 'Улики запутались: слишком много ошибок. Посмотри правило и попробуй ещё раз — у тебя получится!'}<br>
         <b>${esc(me)}, без ошибок: ${total - bad} из ${total}</b></p>
       ${review ? `<div class="review"><b>Повтори эти фразы:</b><ul>${review}</ul></div>` : ''}
-      ${L.practice ? '<a class="btn" href="./">Новая тренировка</a>'
-        : won && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a><button class="link" data-act="start">Пройти ещё раз</button>`
-        : '<button class="btn" data-act="start">Ещё раз</button>'}
-      <a class="link" href="../">Все уроки</a>
+      <div class="exits"><a class="btn menu" href="../">☰ Меню</a>${L.practice ? '<a class="btn" href="./">Новая тренировка</a>'
+        : won && next ? `<a class="btn" href="../${next.n}/">Дело №${next.n} →</a>`
+        : '<button class="btn" data-act="start">Ещё раз</button>'}</div>
+      ${won && next && !L.practice ? '<button class="link" data-act="start">Пройти ещё раз</button>' : ''}
     </section>`;
     if (won) sfx.fanfare(); else sfx.bad();
   }
