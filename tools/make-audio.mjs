@@ -39,19 +39,42 @@ console.log(`${phrases.size} phrases, ${todo.length} to record`);
 if (!todo.length) process.exit(0);
 
 // The Greek question mark is ";". The speech engine reads it as a pause, so it gets "?" to make a question sound
-// like one. A dash between two speakers becomes a full stop, or the two lines run together.
-const forSpeech = text => text.replace(/;/g, '?').replace(/ — /g, '. ');
+// like one. A dash between two speakers becomes a full stop, or the two lines run together. It drops "…" without
+// a pause and glues the words around it, so that becomes a comma.
+const forSpeech = text => text.replace(/;/g, '?').replace(/ — /g, '. ').replace(/…/g, ',');
+
+// The speech engine spells a word without a vowel, and a lone letter, by letter names ("sigma sigma sigma").
+// Such a sound at the start of a phrase is recorded apart, from the phonemes given here, and joined to the rest.
+const SOUNDS = { 'Σσς': 'ssss', 'Μμμ': 'mmmm', 'Βζζζ': 'vzzzz', 'Α': 'ˈa' };
+const split = text => {
+  const [, word, mark, rest] = text.match(/^(\S+?)([!,…])\s*(.*)$/) ?? [];
+  return SOUNDS[word] ? { sound: SOUNDS[word] + mark.replace('…', ','), rest } : { rest: text };
+};
+for (const text of phrases.values()) {
+  const unreadable = split(text).rest.split(/[^\p{L}]+/u).find(w => w && !/[αεηιουωάέήίόύώϊϋΐΰ]/i.test(w));
+  if (unreadable) throw new Error(`"${unreadable}" in "${text}" would be spelled out; put it first in the phrase and add it to SOUNDS`);
+}
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'greek-audio-'));
-const jobs = todo.map(([file, text]) => JSON.stringify({ text: forSpeech(text), output_file: path.join(tmp, file.replace('.mp3', '.wav')) }));
-const piper = spawnSync(PIPER, ['-m', PIPER_VOICE, '--json-input', '--sentence_silence', '0.25'], { input: jobs.join('\n') + '\n', encoding: 'utf8' });
-if (piper.status !== 0) throw new Error('piper failed: ' + piper.stderr.slice(-800));
+function record(jobs, ...more) {
+  if (!jobs.length) return;
+  const input = jobs.map(([text, wav]) => JSON.stringify({ text, output_file: wav })).join('\n') + '\n';
+  const piper = spawnSync(PIPER, ['-m', PIPER_VOICE, '--json-input', '--sentence_silence', '0.25', ...more], { input, encoding: 'utf8' });
+  if (piper.status !== 0) throw new Error('piper failed: ' + piper.stderr.slice(-800));
+}
+const parts = todo.map(([file, text]) => ({ file, text, ...split(text), wav: path.join(tmp, file.replace('.mp3', '')) }));
+record(parts.filter(p => p.rest).map(p => [forSpeech(p.rest), p.wav + '.wav']));
+// the same voice, told to take its input as phonemes
+const asPhonemes = path.join(tmp, 'phonemes.json');
+fs.writeFileSync(asPhonemes, JSON.stringify({ ...JSON.parse(fs.readFileSync(PIPER_VOICE + '.json', 'utf8')), phoneme_type: 'text' }));
+record(parts.filter(p => p.sound).map(p => [p.sound, p.wav + '-sound.wav']), '-c', asPhonemes);
 
-for (const [file, text] of todo) {
-  const wav = path.join(tmp, file.replace('.mp3', '.wav'));
-  if (!fs.existsSync(wav)) throw new Error(`piper wrote nothing for "${text}"`);
+for (const p of parts) {
+  const wavs = [p.sound && p.wav + '-sound.wav', p.rest && p.wav + '.wav'].filter(Boolean);
+  for (const wav of wavs) if (!fs.existsSync(wav)) throw new Error(`piper wrote nothing for "${p.text}"`);
   // mono, the voice's own 22 kHz, about 48 kbit/s: small, and speech stays clear
-  execFileSync(FFMPEG, ['-v', 'error', '-y', '-i', wav, '-ac', '1', '-ar', '22050', '-codec:a', 'libmp3lame', '-b:a', '48k', path.join(out, file)]);
+  execFileSync(FFMPEG, ['-v', 'error', '-y', ...wavs.flatMap(wav => ['-i', wav]), '-filter_complex', `concat=n=${wavs.length}:v=0:a=1`,
+    '-ac', '1', '-ar', '22050', '-codec:a', 'libmp3lame', '-b:a', '48k', path.join(out, p.file)]);
 }
 fs.rmSync(tmp, { recursive: true });
 const bytes = fs.readdirSync(out).reduce((sum, f) => sum + fs.statSync(path.join(out, f)).size, 0);
