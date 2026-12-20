@@ -3,7 +3,7 @@
 //   pick  - choose the word that fits the dialogue
 //   build - put the words of a phrase from the scene back in order
 // A wrong pick comes back at the end of the lesson, and too many mistakes leave the case unsolved.
-import { art, burst, scenery } from './art.js';
+import { art, burst, scenery, speaker } from './art.js';
 import { LESSONS } from './lessons.js';
 import './offline.js';
 import { clearRun, current, esc, loadRun, saveRun, saveStars, stars } from './store.js';
@@ -15,12 +15,26 @@ let ac;
 function beep(from, to, dur, delay = 0, vol = 0.15) {
   if (muted) return;
   ac ??= new AudioContext();
+  wake();
   const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
   o.type = 'triangle';
   o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g); g.connect(ac.destination);
   o.start(t); o.stop(t + dur);
+}
+/**
+ * A browser suspends the audio context when the page goes to the background, and does not wake it on return:
+ * without this the game stays silent for a player who comes back to an unfinished lesson.
+ * Sounds scheduled while it is still waking play as soon as it runs.
+ */
+function wake() {
+  if (ac.state === 'running') return;
+  ac.resume().catch(err => {
+    // The browser may refuse outside a tap, or the context may be closing. Nothing to do then:
+    // the next tap tries again. Anything else is a real fault.
+    if (err.name !== 'NotAllowedError' && err.name !== 'InvalidStateError') throw err;
+  });
 }
 const chord = (notes, dur, step, vol) => notes.forEach((n, i) => beep(523 * 2 ** (n / 12), 523 * 2 ** (n / 12), dur, i * step, vol));
 const sfx = {
@@ -36,7 +50,11 @@ function say(text) {
   if (muted || !greekVoice()) return; // a non-Greek voice would mangle the words, silence is better
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'el-GR'; u.rate = 0.85;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  // after a spell in the background the voice can be left paused, and then nothing is spoken until resumed
+  speechSynthesis.resume();
+  // cancelling when nothing is being said makes some browsers drop the next phrase
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  speechSynthesis.speak(u);
 }
 function watchVoices() {
   const mark = () => document.body.classList.toggle('voice', !!greekVoice());
@@ -45,6 +63,9 @@ function watchVoices() {
 }
 
 // options for a verb ending are written "-ω"; inside the sentence the hyphen goes away
+/** Finger-sized listen button; shown only when the device has a Greek voice. */
+const listen = text => `<button class="say" data-say="${esc(text)}" aria-label="Послушать">${speaker()}</button>`;
+
 const filled = r => r.q.replace('___', r.ok.replace(/^-/, ''));
 const ruLine = r => r.ru.split('\n')[0].replace(/^— /, '');
 // word chips are shown without the punctuation that would give the order away
@@ -69,7 +90,7 @@ export function runLesson(L) {
   }
   const warmups = L.warmups ?? (L.intro.cards.length ? [L.intro.cards.map(c => [c.gr, c.ru])] : []);
   const cardsHtml = `<div class="cards">${L.intro.cards.map(c => `<button class="card" data-say="${esc(c.ex)}">
-    <b>${c.gr}</b><span>${c.ru}</span><em>${c.ex}</em><small>${c.exRu}</small></button>`).join('')}</div>`;
+    <b>${c.gr}</b><span>${c.ru}</span><em>${c.ex}<i class="spk">${speaker()}</i></em><small>${c.exRu}</small></button>`).join('')}</div>`;
 
   const rules = document.createElement('dialog');
   rules.className = 'rules';
@@ -142,7 +163,7 @@ export function runLesson(L) {
     // the story so far, told as a three-panel comic that appears panel by panel
     const frame = (p, k) => `<div class="frame bg-${p.bg}" style="--delay:${k * 0.5}s">${scenery(p.bg)}
       <div class="caption">${p.text}</div>
-      <div class="row"><span class="figs">${p.cast.map(c => art[c]).join('')}</span>${p.say ? `<div class="bubble" data-say="${esc(p.say)}" role="button" tabindex="0">${p.say}<small>${p.sayRu}</small></div>` : ''}</div>
+      <div class="row"><span class="figs">${p.cast.map(c => art[c]).join('')}</span>${p.say ? `<div class="bubble" data-say="${esc(p.say)}" role="button" tabindex="0">${p.say}<small>${p.sayRu}</small>${listen(p.say)}</div>` : ''}</div>
     </div>`;
     app.innerHTML = `<section class="screen title story">
       <div class="kicker">${L.kicker}</div>
@@ -168,7 +189,7 @@ export function runLesson(L) {
     }
     else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
     else if (open) {
-      stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small><span class="tap">нажми ещё раз — и дальше</span></div>`;
+      stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small><span class="tap">нажми ещё раз — и дальше</span>${listen(c.ex)}</div>`;
       action = next;
     } else {
       stage = `<button class="flip front" data-act="flip"><b>${c.gr}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
@@ -187,7 +208,7 @@ export function runLesson(L) {
     <div class="bar"><i style="width:${Math.round(100 * (S.pos + (T.done ? 1 : 0)) / S.tasks.length)}%"></i></div>
     <span class="steps">${S.pos + 1} из ${S.tasks.length}</span>
     ${L.intro.cards.length ? '<button class="ico" data-act="rules" aria-label="Показать правило">?</button>' : ''}
-    <button class="ico" data-act="mute" aria-label="${muted ? 'Включить звук' : 'Выключить звук'}">${muted ? '🔇' : '🔊'}</button>
+    <button class="ico" data-act="mute" aria-label="${muted ? 'Включить звук' : 'Выключить звук'}" aria-pressed="${muted}">${speaker(!muted)}</button>
   </div>`;
   const nextBtn = () => `<button class="btn" data-act="next">${S.pos + 1 < S.tasks.length ? 'Дальше →' : 'Готово!'}</button>`;
 
@@ -195,8 +216,8 @@ export function runLesson(L) {
     return `<div class="scene bg-${s.bg} ${T.mood}">${scenery(s.bg)}
       <div class="caption">${caption}</div>
       <div class="talk">
-        <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}" role="button" tabindex="0"` : ''}>${left}</div>
-        ${reply ? `<div class="bubble right" data-say="${esc(reply)}" role="button" tabindex="0">${reply}</div>` : ''}
+        <div class="bubble left" ${sayLeft ? `data-say="${esc(sayLeft)}" role="button" tabindex="0"` : ''}>${left}${sayLeft ? listen(sayLeft) : ''}</div>
+        ${reply ? `<div class="bubble right" data-say="${esc(reply)}" role="button" tabindex="0">${reply}${listen(reply)}</div>` : ''}
       </div>
       <div class="cast">
         <div class="char">${art.cat}</div>
