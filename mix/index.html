@@ -26,7 +26,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const solved = LESSONS.filter(l => stars(l.n));
 // nothing solved yet (the page was opened by its address): practise on the first lesson
 const from = solved.length ? solved : LESSONS.slice(0, 1);
-const lessons = await Promise.all(from.map(l => import(`../${l.n}/data.js`)));
+const lessons = await Promise.all(from.map(l => import(`../lessons/${l.n}.js`)));
 const pool = lessons.flatMap(({ default: d }) => {
   let nth = 0;
   return d.scenes.flatMap(scene => scene.rounds.map(r => ({ ...r, scene, words: d.words, help: d.helps[nth++] })));

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b1b22">
-<title>Урок 11 · Фотоохота</title>
+<title>Греческий с детективом Котом</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -15,10 +15,16 @@
 <body>
 <div id="app"></div>
 <script type="module">
+// One page for every lesson: the site serves a copy of it at /1/, /2/ and so on, and the address says which lesson to run.
 import { runLesson } from '../shared/lesson.js';
-import lesson from './data.js';
+import { LESSONS } from '../shared/lessons.js';
 
-runLesson(lesson);
+const n = Number(location.pathname.match(/\/(\d+)\/$/)?.[1]);
+if (LESSONS.some(l => l.n === n)) {
+  const { default: lesson } = await import(`../lessons/${n}.js`);
+  document.title = `Урок ${n} · ${lesson.title}`;
+  runLesson(lesson);
+} else location.replace('../');
 </script>
 </body>
 </html>

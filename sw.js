@@ -1,6 +1,6 @@
 // Offline support. Network first, so players always get the newest lessons when online;
 // the cache is only the fallback for when there is no connection.
-const CACHE = 'greek-v6';
+const CACHE = 'greek-v7';
 // Everything is fetched on install, so a lesson works offline even if it was never opened.
 // A new lesson means raising this number (and the cache name above, so the list is fetched again).
 const LESSONS = 19;
@@ -9,7 +9,7 @@ const FILES = [
   './', 'manifest.webmanifest', 'mix/', 'sound/',
   'shared/style.css', 'shared/art.js', 'shared/lesson.js', 'shared/lessons.js', 'shared/store.js', 'shared/offline.js', 'shared/voice.js',
   'shared/icon-192.png', 'shared/icon-512.png',
-  ...numbers.map(n => n + '/'), ...numbers.map(n => n + '/data.js'),
+  ...numbers.map(n => n + '/'), ...numbers.map(n => `lessons/${n}.js`),
 ];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

@@ -27,7 +27,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const phrases = new Map(); // file name -> text
 for (const text of [...EXTRA, ...(await Promise.all(LESSONS.map(async l =>
-  spoken((await import(pathToFileURL(path.join(root, String(l.n), 'data.js')).href)).default)))).flat()]) {
+  spoken((await import(pathToFileURL(path.join(root, 'lessons', l.n + '.js')).href)).default)))).flat()]) {
   const file = voiceFile(text);
   if (phrases.has(file) && phrases.get(file) !== text) throw new Error(`Hash clash: "${text}" and "${phrases.get(file)}"`);
   phrases.set(file, text);
