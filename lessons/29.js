@@ -92,5 +92,5 @@ export default {
       ],
     },
   ],
-  end: { title: 'Все в сборе!', bg: 'evening', cast: ['turtle', 'yiayiaHappy', 'mouflon'], text: 'Муфлон проснулся и успел на праздник. Теперь ты знаешь глаголы на -μαι. Уровень A1 пройден!' },
+  end: { title: 'Все в сборе!', bg: 'evening', cast: ['turtle', 'yiayiaHappy', 'mouflon'], text: 'Муфлон проснулся и успел на праздник. Теперь ты знаешь глаголы на -μαι!' },
 };
