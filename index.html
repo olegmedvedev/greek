@@ -183,7 +183,7 @@ function render(error) {
     </header>
     <main class="cases">${choosing ? who(error) : home(me)}
       <p class="thanks"><b>Спасибо!</b>Демиду и Косте, главным детективам и первым испытателям. Они проходили каждый урок, находили ошибки и подсказывали, как сделать игру лучше.</p>
-      <p class="ver">Версия: ${VERSION.startsWith('__') ? 'локальная' : VERSION} · <a href="sound/">Проверка звука</a><br>Греческие фразы читает голос «Joy» (Chara Kaltsou) из проекта Piper, лицензия CC BY-NC 4.0</p></main>`;
+      <p class="ver">Версия: ${VERSION.startsWith('__') ? 'локальная' : VERSION} · <a href="sound/">Проверка звука</a><br>Греческие фразы читает голос Google Cloud Text-to-Speech</p></main>`;
 }
 /** A player is chosen: go back to the lesson that asked for one, or show the list. */
 function enter() {
