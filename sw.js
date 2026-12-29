@@ -1,9 +1,9 @@
 // Offline support. Network first, so players always get the newest lessons when online;
 // the cache is only the fallback for when there is no connection.
-const CACHE = 'greek-v9';
+const CACHE = 'greek-v10';
 // Everything is fetched on install, so a lesson works offline even if it was never opened.
 // A new lesson means raising this number (and the cache name above, so the list is fetched again).
-const LESSONS = 42;
+const LESSONS = 55;
 const numbers = Array.from({ length: LESSONS }, (_, k) => k + 1);
 const FILES = [
   './', 'manifest.webmanifest', 'mix/', 'sound/',
