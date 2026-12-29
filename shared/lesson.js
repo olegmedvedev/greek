@@ -246,6 +246,7 @@ export function runLesson(L) {
     ${L.intro.cards.length ? '<button class="ico" data-act="rules" aria-label="Показать правило">?</button>' : ''}
     <button class="ico" data-act="mute" aria-label="${muted ? 'Включить звук' : 'Выключить звук'}" aria-pressed="${muted}">${speaker(!muted)}</button>
   </div>`;
+  const crib = L.intro.cards.length ? '<button class="aid" data-act="rules">📖 Шпаргалка</button>' : '';
   const nextBtn = () => `<button class="btn" data-act="next">${S.pos + 1 < S.tasks.length ? 'Дальше →' : 'Готово!'}</button>`;
 
   function sceneHtml(s, caption, left, sayLeft, reply) {
@@ -268,9 +269,9 @@ export function runLesson(L) {
     const q = r.q.replace('___', T.done ? `<b class="fill">${r.ok.replace(/^-/, '')}</b>` : '<b class="gap">?</b>');
     const panel = T.done
       ? `<p class="ru">${r.ru}</p>${nextBtn()}`
-      : `<p class="task ${T.hint ? 'hint' : ''}">${T.hint || (t.again ? '<b>Повторение.</b> Этот вопрос уже был — вспомни! ' : '') + (r.task ?? L.task)}</p>
+      : `<p class="task ${T.hint ? 'hint' : ''} ${T.mood === 'bad' ? 'bad' : ''}">${T.hint || (t.again ? '<b>Повторение.</b> Этот вопрос уже был — вспомни! ' : '') + (r.task ?? L.task)}</p>
          <div class="opts ${T.order.some(o => o.length > 8 || o.includes(' ')) ? 'long' : ''} ${Date.now() < pauseUntil ? 'wait' : ''}">${T.order.map(o => `<button class="opt" data-pick="${esc(o)}" ${T.tried.includes(o) ? 'disabled' : ''}>${o}</button>`).join('')}</div>
-         ${T.helped ? '' : '<button class="help" data-act="help">Не понимаю фразу</button>'}`;
+         <div class="aids">${T.helped ? '' : '<button class="aid" data-act="help">💡 Подскажи</button>'}${crib}</div>`;
     const caption = t.again ? 'Повторение. Этот вопрос уже был — вспомни!' : r.scene.caption;
     return sceneHtml(r.scene, caption, q, T.done && filled(r), r.a) + `<div class="panel">${panel}</div>`;
   }
@@ -300,7 +301,7 @@ export function runLesson(L) {
         <div class="caption">Перерыв на разминку! Найди пару: нажми слово слева, потом его значение справа.</div>
         <div class="pairs">${t.pick.map((k, row) => cell('L', k) + cell('R', T.right[row])).join('')}</div>
       </div>
-      <div class="panel">${T.done ? `<p class="ru">Отлично! Идём дальше.</p>${nextBtn()}` : '<p class="task">Не помнишь? Нажми <b>?</b> наверху и подсмотри правило.</p>'}</div>`;
+      <div class="panel">${T.done ? `<p class="ru">Отлично! Идём дальше.</p>${nextBtn()}` : `<p class="task">Не помнишь? Подсмотри в шпаргалку.</p><div class="aids">${crib}</div>`}</div>`;
   }
 
   function render() {
@@ -366,7 +367,7 @@ export function runLesson(L) {
       sfx.good(); say(filled(r));
     } else {
       T.tried.push(w);
-      T.hint = `<b>${w}</b> ${r.words[w]}. ${r.hint}${task().again ? '' : '<small>Этот вопрос ещё вернётся в конце урока.</small>'}`;
+      T.hint = `<b>✗ ${w}</b> ${r.words[w]}.<br>${r.hint}${task().again ? '' : '<small>Этот вопрос ещё вернётся в конце урока.</small>'}`;
       T.mood = 'bad';
       pauseUntil = Date.now() + WRONG_PAUSE_MS;
       soil(true); sfx.bad();
@@ -422,7 +423,7 @@ export function runLesson(L) {
     }
     else if (d.act === 'go') startTask();
     else if (d.act === 'rules') rules.showModal();
-    else if (d.act === 'help') { T.helped = true; T.mood = ''; const r = rounds[task().ri]; T.hint = `Кот спрашивает: «${r.help}»<br>Свидетель отвечает: «${r.ru.split('\n')[1].replace(/^— /, '')}»`; render(); }
+    else if (d.act === 'help') { T.helped = true; T.mood = ''; const r = rounds[task().ri]; T.hint = `<b>Подсказка Кота:</b> ${r.hint}<br>Вопрос: «${r.help}»<small>Ответ: «${r.ru.split('\n')[1].replace(/^— /, '')}»</small>`; render(); }
     else if (d.act === 'mute') {
       muted = !muted;
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');

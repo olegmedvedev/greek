@@ -178,7 +178,8 @@ dialog.rules h2 { font-size: 22px; }
 
 .panel { flex: none; max-height: 64%; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-height: 172px; padding: 12px 12px max(18px, env(safe-area-inset-bottom)); }
 .task, .ru { margin: 0; text-align: center; font-size: 16px; line-height: 1.35; }
-.task.hint { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 7px 10px; font-weight: 500; animation: shake .3s; }
+.task.hint { background: #fff3c2; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); padding: 8px 11px; font-size: 17px; font-weight: 500; }
+.task.hint.bad { animation: shake .3s; }
 .task b { color: var(--red); font-weight: 900; }
 .ru { font-weight: 500; white-space: pre-line; }
 .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
@@ -191,7 +192,8 @@ dialog.rules h2 { font-size: 22px; }
 .opts.wait .opt:not(:disabled) { opacity: .6; box-shadow: none; transform: translateY(5px); pointer-events: none; }
 .opt:disabled { opacity: .35; box-shadow: none; transform: translateY(5px); cursor: default; }
 .task small { display: block; margin-top: 3px; font-size: 14px; font-weight: 500; color: var(--ink); opacity: .8; }
-.help { align-self: center; padding: 2px 6px; background: none; border: 0; font-size: 15px; font-weight: 500; text-decoration: underline; }
+.aids { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.aid { padding: 7px 13px; background: #fff; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 2px 2px 0 var(--ink); font-size: 15px; font-weight: 700; }
 
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
 .chips.bad { animation: shake .3s; }
@@ -224,7 +226,7 @@ dialog.rules h2 { font-size: 22px; }
   .panel { min-height: 0; gap: 8px; padding: 9px 10px 12px; }
   .opt { padding: 9px 4px; }
   .opts.long .opt { padding: 5px 4px; font-size: 18px; }
-  .task, .ru { font-size: 15px; }
+  .task, .ru, .task.hint { font-size: 15px; }
   .task.hint small { display: none; }
 }
 /* the opening comic on a short phone: smaller, so the Start button does not sit on top of the panels */
