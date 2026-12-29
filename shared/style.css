@@ -124,6 +124,9 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 /* a rule shown as phrases side by side: the right one ticked, the wrong one crossed out */
 .cmp { display: grid; gap: 6px; margin-top: 8px; text-align: left; }
 .cmp > span { padding: 5px 10px; background: #fff; border: 3px solid var(--ink); border-radius: 10px; font-weight: 900; }
+.cmp.two { grid-template-columns: 1fr 1fr; }
+.cmp.two > span { padding: 4px 7px; font-size: .85em; }
+.cmp > span b { color: var(--red); }
 .cmp small { display: block; font-size: 12px; font-weight: 500; opacity: .7; }
 .cmp .yes { background: #d9f5c8; }
 .cmp .no { background: #ffd9d4; color: var(--red); }
