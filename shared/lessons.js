@@ -8,6 +8,9 @@ export const PARTS = [
   { title: 'Вчера, сегодня, завтра', from: 5, to: 7 },
   { title: 'Маленькие слова', from: 8, to: 14 },
   { title: 'Полезные слова', from: 15, to: 19 },
+  { title: 'Разговор', from: 20, to: 22 },
+  { title: 'Числа, время, погода', from: 23, to: 26 },
+  { title: 'Секреты языка', from: 27, to: 29 },
 ];
 
 export const LESSONS = [
@@ -30,4 +33,14 @@ export const LESSONS = [
   { n: 17, title: 'Кот-тренер', topic: 'Просьбы и команды', gr: 'έλα, πάρε, δώσε', who: 'turtle', bg: '#8fbf5a' },
   { n: 18, title: 'Семейный альбом', topic: 'Семья', gr: 'μαμά, μπαμπάς…', who: 'yiayiaHappy', bg: '#f7a35c' },
   { n: 19, title: 'Что нужно Коту?', topic: 'Еда, одежда, дом', gr: 'ψωμί, καπέλο…', who: 'cheese', bg: '#c9b6f0' },
+  { n: 20, title: 'Анкета детектива', topic: 'Знакомство', gr: 'Πώς σε λένε;', who: 'cat', bg: '#8fd3f4' },
+  { n: 21, title: 'Меню для праздника', topic: 'Мне нравится', gr: 'μου αρέσει', who: 'cheese', bg: '#f7a35c' },
+  { n: 22, title: 'Планы на субботу', topic: 'Хочу, могу, надо', gr: 'θέλω να, μπορώ να', who: 'turtle', bg: '#5fc6e8' },
+  { n: 23, title: 'Сколько стоит?', topic: 'Числа до 100', gr: 'είκοσι, τριάντα…', who: 'donkey', bg: '#f6e3a1' },
+  { n: 24, title: 'Который час?', topic: 'Время', gr: 'Τι ώρα είναι;', who: 'machine', bg: '#c9b6f0' },
+  { n: 25, title: 'Календарь Кота', topic: 'Месяцы и времена года', gr: 'χειμώνας, καλοκαίρι', who: 'ball', bg: '#8fbf5a' },
+  { n: 26, title: 'Прогноз погоды', topic: 'Погода', gr: 'βρέχει, κάνει ζέστη', who: 'yiayia', bg: '#a9bfe6' },
+  { n: 27, title: 'Посылка для Кота', topic: 'От, с, для, без', gr: 'από, με, για, χωρίς', who: 'bag', bg: '#f6e3a1' },
+  { n: 28, title: 'Чьи это вещи?', topic: 'Чей? Чья?', gr: 'του Γάτου, της γιαγιάς', who: 'watermelon', bg: '#8fd3f4' },
+  { n: 29, title: 'Соня Муфлон', topic: 'Глаголы на -μαι', gr: 'έρχομαι, κοιμάμαι', who: 'mouflon', bg: '#a9bfe6' },
 ];
