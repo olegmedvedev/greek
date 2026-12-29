@@ -210,11 +210,11 @@ export function runLesson(L) {
     </section>`;
   }
 
-  // The rule is met one card at a time: guess first, then turn the card over.
-  // Slide 0 is the rule itself, then one slide per card, then the tip.
+  // The rule is met one card at a time. Slide 0 is the rule itself, then one slide per card, then the tip.
+  // A card shows its meaning at once: asked to guess first, a child who had never seen the word got stuck.
   let I;
-  function intro(k = 0, open = false) {
-    I = { k, open };
+  function intro(k = 0) {
+    I = { k };
     const cards = L.intro.cards, last = cards.length + 1, c = cards[k - 1];
     const talk = text => `<div class="bubble">${text}</div><div class="hero">${art.cat}</div>`;
     const next = '<button class="btn" data-act="slide">Дальше →</button>';
@@ -224,12 +224,10 @@ export function runLesson(L) {
       action = next;
     }
     else if (k === last) { stage = talk(L.intro.tip); action = `<button class="btn" data-act="start">${L.startLabel}</button>`; }
-    else if (open) {
-      stage = `<div class="flip back" data-act="slide" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small><span class="tap">нажми ещё раз — и дальше</span>${listen(c.ex)}</div>`;
+    else {
+      stage = `<div class="flip back" data-say="${esc(c.ex)}" role="button" tabindex="0"><b>${c.gr}</b><strong>${c.ru}</strong><em>${c.ex}</em><small>${c.exRu}</small>${listen(c.ex)}</div>`;
       action = next;
-    } else {
-      stage = `<button class="flip front" data-act="flip"><b>${c.gr.replace(/ (?:<i>)?·(?:<\/i>)? /g, '<br>')}</b><span>${L.intro.ask ?? 'Что это значит?'}</span></button>`;
-      action = '<p class="task">Угадай и нажми на карточку!</p>';
+      say(c.ex);
     }
     app.innerHTML = `<section class="screen learn">
       <div class="learn-top">${k ? '<button class="link" data-act="unslide">← Назад</button>' : `<span class="kicker">${L.intro.title}</span>`}<button class="link" data-act="start">Пропустить</button></div>
@@ -414,7 +412,6 @@ export function runLesson(L) {
     if (d.act === 'intro') intro();
     else if (d.act === 'slide') intro(I.k + 1);
     else if (d.act === 'unslide') intro(I.k - 1);
-    else if (d.act === 'flip') { intro(I.k, true); say(L.intro.cards[I.k - 1].ex); }
     else if (d.act === 'start') newRun();
     else if (d.act === 'next') {
       if (S.pos + 1 >= S.tasks.length) end();

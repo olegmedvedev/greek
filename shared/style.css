@@ -94,15 +94,11 @@ h2.comic { font-size: clamp(24px, 7vw, 34px); -webkit-text-stroke-width: 4px; }
 .flip { width: min(100%, 340px); min-height: min(250px, 42vh); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 14px;
   border: 5px solid var(--ink); border-radius: 18px; box-shadow: 6px 8px 0 var(--ink); text-align: center; rotate: -1.5deg; }
 .flip i { font-style: normal; color: var(--ink); }
-.flip.front { background: var(--yellow) radial-gradient(rgba(0,0,0,.1) 2.4px, transparent 3px) 0 0 / 18px 18px; animation: pop .3s; }
-.flip.front b { font-size: clamp(36px, 12vw, 58px); font-weight: 900; line-height: 1.1; color: var(--red); }
-.flip.front span { padding: 3px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 99px; font-size: 16px; }
 .flip.back { background: #fff; cursor: pointer; animation: turn .35s; }
 .flip.back b { font-size: 30px; font-weight: 900; color: var(--red); }
 .flip.back strong { font-size: 22px; font-weight: 900; }
 .flip.back em { margin-top: 10px; font-style: normal; font-size: 19px; }
 .flip.back small { font-size: 15px; font-weight: 500; }
-.flip .tap { margin-top: 8px; font-size: 13px; font-weight: 500; opacity: .6; }
 .actions { flex: none; min-height: 70px; display: flex; align-items: center; justify-content: center; }
 .lead { margin: 0; text-align: center; font-size: 16px; }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
