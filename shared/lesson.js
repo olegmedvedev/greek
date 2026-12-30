@@ -335,7 +335,7 @@ export function runLesson(L) {
   function end() {
     if (!L.practice) clearRun(L.id);
     const total = S.tasks.filter(t => !t.again).length, bad = S.dirty.length;
-    const won = bad <= 1 ? 3 : bad <= 3 ? 2 : bad <= total * 0.7 ? 1 : 0;
+    const won = bad <= 2 ? 3 : bad <= 4 ? 2 : bad <= total * 0.7 ? 1 : 0;
     if (won && !L.practice) saveStars(L.id, won);
     const next = LESSONS.find(l => l.n === L.id + 1);
     const review = S.missed.map(ri => `<li><b>${filled(rounds[ri])}</b><span>${ruLine(rounds[ri])}</span></li>`).join('');
